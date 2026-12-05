@@ -2,7 +2,7 @@
 
 A production-oriented Employee Management System built with **ASP.NET Core MVC (.NET 10)**, **C#**, **PostgreSQL**, and **Entity Framework Core**. This repository is also a structured learning project: every phase is explained, implemented, verified, and approved before the next phase begins.
 
-> **Current status: Phase 3 (application architecture) is complete, awaiting approval for Phase 4. The solution builds and runs, the `employee_management_db` schema is applied, `/health` reports `"database":"connected"`, and Phase 3 provides paging, DTOs/mapping, read-only services, repositories/unit of work, and correlation/problem-details middleware. No business modules or CRUD screens exist yet.**
+> **Current status: Phase 4 (frontend foundation) is complete, awaiting approval for Phase 5. The solution builds and runs, the `employee_management_db` schema is applied, `/health` reports `"database":"connected"`, and the app now renders an admin shell with a responsive sidebar, header/footer, breadcrumb, notifications, pagination, and a Phase 4 dashboard. No business modules, authentication, or CRUD screens exist yet.**
 
 ## Technology Stack
 
@@ -64,9 +64,9 @@ dotnet test EmployeeManagementSystem.sln
 dotnet run --project EmployeeManagement.Web
 ```
 
-Open the HTTPS URL printed by the app (the `https` profile uses `https://localhost:7159`). Phase 3 provides:
+Open the HTTPS URL printed by the app (the `https` profile uses `https://localhost:7159`). Phase 4 provides:
 
-- `/` — temporary setup status page (environment, .NET version, PostgreSQL status `Connected`)
+- `/` — Phase 4 dashboard/status page inside the admin shell (replaced by the real dashboard in Phase 9)
 - `/health` — JSON health endpoint returning `{"status":"ok","database":"connected"}`
 - `X-Correlation-ID` — present on every response; valid incoming values are reused for logs and problem details
 
@@ -89,7 +89,7 @@ dotnet ef database update --project EmployeeManagement.Infrastructure --startup-
 - Central Package Management: `Directory.Packages.props`
 - SDK pinning/roll-forward: `global.json`
 
-## Current Implementation (Phase 3)
+## Current Implementation (Phase 4)
 
 | Area | Status |
 |---|---|
@@ -106,9 +106,11 @@ dotnet ef database update --project EmployeeManagement.Infrastructure --startup-
 | Read-only services | Department, designation, and employee paging/search/lookup services |
 | Persistence abstractions | Generic EF repository, unit of work, transaction wrapper, current-user/clock services |
 | Middleware | `X-Correlation-ID` handling and problem-details exception handling |
-| Status page and `/health` | Working; `/health` reports `connected` and correlation headers are verified |
+| Admin shell | Responsive sidebar/offcanvas, header, footer, breadcrumb, notifications, pagination partial |
+| Status page and `/health` | Working; Phase 4 dashboard renders the shell, `/health` reports `connected` |
 | Tests | 25 passing (4 integration/model + 21 unit) |
 | Business modules | Not started (Phase 6+) |
+| Authentication | Not started (Phase 5) |
 
 ## Repository Conventions
 

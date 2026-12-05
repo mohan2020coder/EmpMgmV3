@@ -1,0 +1,25 @@
+@using EmployeeManagement.Web.ViewModels.Shared
+@{
+    var items = ViewData["Breadcrumbs"] as IReadOnlyList<BreadcrumbItemViewModel>
+        ?? new[]
+        {
+            new BreadcrumbItemViewModel("Home", Url.Action("Index", "Home")),
+            new BreadcrumbItemViewModel(ViewData["Title"]?.ToString() ?? "Current", null, true)
+        };
+}
+
+<nav class="app-breadcrumb" aria-label="Breadcrumb">
+    <ol class="breadcrumb mb-0">
+        @foreach (var item in items)
+        {
+            if (item.IsActive || string.IsNullOrWhiteSpace(item.Url))
+            {
+                <li class="breadcrumb-item active" aria-current="page">@item.Label</li>
+            }
+            else
+            {
+                <li class="breadcrumb-item"><a href="@item.Url">@item.Label</a></li>
+            }
+        }
+    </ol>
+</nav>

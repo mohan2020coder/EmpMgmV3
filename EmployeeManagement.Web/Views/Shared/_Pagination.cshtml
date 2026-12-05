@@ -1,0 +1,45 @@
+@using EmployeeManagement.Web.ViewModels.Shared
+@model PaginationViewModel
+
+@if (Model.TotalPages > 1)
+{
+    var controller = string.IsNullOrWhiteSpace(Model.Controller)
+        ? (ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home")
+        : Model.Controller;
+
+    string PageUrl(int pageNumber)
+    {
+        var values = new Dictionary<string, object?>();
+        foreach (var routeValue in Model.RouteValues)
+        {
+            values[routeValue.Key] = routeValue.Value;
+        }
+
+        values[Model.PageParameter] = pageNumber;
+        values["pageSize"] = Model.PageSize;
+
+        return Url.Action(Model.Action, controller, values) ?? "#";
+    }
+
+    <nav class="app-pagination" aria-label="Page navigation">
+        <div class="app-pagination-summary">
+            Showing @Model.FirstItem to @Model.LastItem of @Model.TotalCount
+        </div>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.HasPrevious ? string.Empty : "disabled")">
+                <a class="page-link" href="@(Model.HasPrevious ? PageUrl(Model.PageNumber - 1) : "#")">Previous</a>
+            </li>
+
+            @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+            {
+                <li class="page-item @(pageNumber == Model.PageNumber ? "active" : string.Empty)">
+                    <a class="page-link" href="@PageUrl(pageNumber)">@pageNumber</a>
+                </li>
+            }
+
+            <li class="page-item @(Model.HasNext ? string.Empty : "disabled")">
+                <a class="page-link" href="@(Model.HasNext ? PageUrl(Model.PageNumber + 1) : "#")">Next</a>
+            </li>
+        </ul>
+    </nav>
+}

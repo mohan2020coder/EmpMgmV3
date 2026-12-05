@@ -27,7 +27,8 @@ public sealed class ApplicationSmokeTests : IClassFixture<WebApplicationFactory<
 
         var content = await response.Content.ReadAsStringAsync();
         Assert.Contains("Employee Management System", content);
-        Assert.Contains("Phase 1", content);
+        Assert.Contains("Phase 4", content);
+        Assert.Contains("Dashboard", content);
     }
 
     [Fact]

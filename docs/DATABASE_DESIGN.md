@@ -1,6 +1,6 @@
 # Database Design
 
-> **Phase 3 status:** no schema change. The Phase 2 database remains current: the `emp_app` role and `employee_management_db` exist, and migration `20261205100135_Phase02_InitialDomain` created `departments`, `designations`, `employees`, `audit_logs`, their indexes/constraints, and `employee_code_seq`. Later tables remain planned for their phases.
+> **Phase 4 status:** no schema change. The Phase 2 database remains current: the `emp_app` role and `employee_management_db` exist, and migration `20261205100135_Phase02_InitialDomain` created `departments`, `designations`, `employees`, `audit_logs`, their indexes/constraints, and `employee_code_seq`. Later tables remain planned for their phases.
 
 ## 1. Database Strategy
 

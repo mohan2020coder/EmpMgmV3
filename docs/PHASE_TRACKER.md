@@ -1,6 +1,6 @@
 # Phase Tracker
 
-**Current phase:** Phase 3 — complete, awaiting approval for Phase 4.
+**Current phase:** Phase 4 — complete, awaiting approval for Phase 5.
 **Rule:** Only one phase is in progress at a time. The next phase starts only after the user writes: `PHASE X COMPLETED. PROCEED TO NEXT PHASE.`
 
 ## Status Legend
@@ -21,7 +21,7 @@
 | 1 | Environment and solution setup | Complete | 2026-12-05 | 2026-12-05 | Solution, projects, CPM, DI, Npgsql, status page, health endpoint, 2 passing tests |
 | 2 | Core domain and database foundation | Complete | 2026-12-05 | 2026-12-05 | Entities, EF configurations, `Phase02_InitialDomain`, role/database created, schema and runtime connection verified |
 | 3 | Application architecture | Complete | 2026-12-05 | 2026-12-05 | Paging/exceptions, DTOs/mapping, read-only services, EF repository/UoW, correlation and problem-details middleware, 25 passing tests |
-| 4 | Frontend foundation | Not started | — | — | Layout, sidebar, shared components |
+| 4 | Frontend foundation | Complete | 2026-12-05 | 2026-12-05 | Admin shell, responsive sidebar, header/footer, breadcrumb, notifications, pagination partial, 25 passing tests |
 | 5 | Authentication and authorization | Not started | — | — | Identity, roles, permissions, seed admin |
 | 6 | Department management | Not started | — | — | CRUD + validation |
 | 7 | Designation management | Not started | — | — | CRUD + hierarchy |
@@ -113,7 +113,23 @@ A phase is complete only when all of the following are true:
 - [x] Added service, paging, middleware, and current-user tests; total test count is now 25 passing.
 - [x] Verified runtime `/health` returns `{"status":"ok","database":"connected"}` and echoes `X-Correlation-ID`.
 - [x] Updated Phase 3 documentation.
-- [ ] Phase 4 approval (waiting for the user).
+- [x] Phase 4 approval received.
+
+## Phase 4 Deliverables
+
+- [x] Created shared view models `BreadcrumbItemViewModel` and `PaginationViewModel`.
+- [x] Replaced `_Layout.cshtml` with the admin shell: desktop sidebar, mobile offcanvas, header, content area, breadcrumb, notifications, and footer.
+- [x] Added `_Sidebar.cshtml` with active-route highlighting and phase placeholders for Employees, Departments, and Designations.
+- [x] Added `_Header.cshtml` (environment badge, page title/subtitle, user placeholder) and `_Footer.cshtml`.
+- [x] Added `_Breadcrumb.cshtml`, `_Notifications.cshtml` (TempData success/error/warning/info), and `_Pagination.cshtml` (summary, Previous/Next, numbered pages).
+- [x] Updated `_ViewImports.cshtml` for the shared view-model namespace and rebuilt `site.css` with the admin-shell styles.
+- [x] Updated `HomeController` and `Home/Index.cshtml` to a Phase 4 dashboard/status page.
+- [x] Removed the unused `_Topbar.cshtml` and `_Layout.cshtml.css` files.
+- [x] Updated the application smoke test to expect the Phase 4 dashboard shell.
+- [x] Verified `dotnet build` with 0 warnings and 0 errors and `dotnet test` with 25 passing.
+- [x] Verified runtime: `/` renders the shell (sidebar, breadcrumb, notifications, footer) and `/health` returns `{"status":"ok","database":"connected"}` with `X-Correlation-ID` echoed.
+- [x] Updated Phase 4 documentation.
+- [ ] Phase 5 approval (waiting for the user).
 
 ## Environment Snapshot (2026-12-05)
 
@@ -130,7 +146,7 @@ A phase is complete only when all of the following are true:
 | Applied migration | `20261205100135_Phase02_InitialDomain` |
 | Database objects | `departments`, `designations`, `employees`, `audit_logs`, `__EFMigrationsHistory`, `employee_code_seq` |
 | Connection secret | Stored in Web user secrets; never in source or logs |
-| Repository | `main`; Phase 1–3 files uncommitted, no secrets committed |
+| Repository | `main`; Phase 1–4 files uncommitted, no secrets committed |
 
 ## Confirmed Decisions (Phase 0)
 
@@ -151,3 +167,4 @@ The user approved Phase 0 without changes, so these decisions are confirmed for 
 | 2026-12-05 | 1 | Created solution/projects, CPM, DI/Npgsql foundation, status page, health endpoint, and smoke tests |
 | 2026-12-05 | 2 | Added domain entities and EF configurations, applied `Phase02_InitialDomain`, created the database/role, and verified authenticated connectivity |
 | 2026-12-05 | 3 | Added paging/exceptions, DTOs/mapping, read-only services, EF repository/UoW, current-user/clock services, correlation and exception middleware, and 25 passing tests |
+| 2026-12-05 | 4 | Added the admin layout, responsive sidebar, header/footer, breadcrumb, notifications, pagination partial, shared view models, and Phase 4 dashboard; 25 passing tests |

@@ -320,6 +320,24 @@ CorrelationIdMiddleware
 
 `AddProblemDetails()` is registered because `Results.Problem(...)` resolves `IProblemDetailsService` when it executes.
 
+## 3.4 Phase 4 Implementation Map
+
+| Path | Purpose |
+|---|---|
+| `EmployeeManagement.Web/Views/Shared/_Layout.cshtml` | Admin shell: desktop sidebar, mobile offcanvas, header, breadcrumb, notifications, content, footer |
+| `EmployeeManagement.Web/Views/Shared/_Sidebar.cshtml` | Primary navigation with active-route highlighting and disabled phase placeholders |
+| `EmployeeManagement.Web/Views/Shared/_Header.cshtml` | Environment badge, page title/subtitle, and user placeholder (auth arrives in Phase 5) |
+| `EmployeeManagement.Web/Views/Shared/_Footer.cshtml` | Footer with phase label and UTC year |
+| `EmployeeManagement.Web/Views/Shared/_Breadcrumb.cshtml` | Renders `ViewData["Breadcrumbs"]` with a safe Home/current fallback |
+| `EmployeeManagement.Web/Views/Shared/_Notifications.cshtml` | TempData-driven success/error/warning/info alerts |
+| `EmployeeManagement.Web/Views/Shared/_Pagination.cshtml` | Summary plus Previous/Next and numbered links built from route values |
+| `EmployeeManagement.Web/ViewModels/Shared/` | `BreadcrumbItemViewModel` and `PaginationViewModel` |
+| `EmployeeManagement.Web/wwwroot/css/site.css` | Admin-shell styling (sidebar, topbar, cards, breadcrumb, alerts, pagination) |
+| `EmployeeManagement.Web/Controllers/HomeController.cs` / `Views/Home/Index.cshtml` | Phase 4 dashboard/status page |
+| `EmployeeManagement.Tests/Integration/ApplicationSmokeTests.cs` | Smoke test updated to assert the Phase 4 dashboard shell |
+
+Phase 4 is presentation-only: no new routes, database changes, business modules, or authentication. The layout uses Bootstrap's offcanvas for mobile navigation and renders shared partials so later feature views only supply their title, breadcrumbs, and body.
+
 ## 4. Request Lifecycle
 
 ### 4.1 GET request (read)
@@ -514,7 +532,7 @@ Rule of thumb: **Scoped for anything that touches the request or `DbContext`; Si
 
 Test database rule: use a separate database (`employee_management_test_db`), apply migrations, and reset data between tests. `EnsureCreated()` is not used, matching production migration behavior.
 
-Phase 1 added two `WebApplicationFactory` smoke tests. Phase 2 added two model tests that inspect the EF Core design-time model (table/column names, constraints, indexes, sequence, concurrency token, query filters). Phase 3 added 21 tests: paging normalization, department/employee service behavior, correlation and exception middleware, and current-user claims. The suite now has **25 passing tests**, all without a live database. Future integration tests that touch PostgreSQL will use the dedicated test database.
+Phase 1 added two `WebApplicationFactory` smoke tests. Phase 2 added two model tests that inspect the EF Core design-time model (table/column names, constraints, indexes, sequence, concurrency token, query filters). Phase 3 added 21 tests: paging normalization, department/employee service behavior, correlation and exception middleware, and current-user claims. Phase 4 updated the `/` smoke assertion to the Phase 4 dashboard shell. The suite remains at **25 passing tests**, all without a live database. Future integration tests that touch PostgreSQL will use the dedicated test database.
 
 ## 12. Coding Conventions
 

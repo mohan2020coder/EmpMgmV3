@@ -1,0 +1,44 @@
+@{
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+    var warning = TempData["Warning"] as string;
+    var info = TempData["Info"] as string;
+}
+
+<div class="app-notifications" aria-live="polite" aria-atomic="true">
+    @if (!string.IsNullOrWhiteSpace(success))
+    {
+        <div class="alert alert-success alert-dismissible fade show app-alert" role="alert">
+            <div class="app-alert-title">Success</div>
+            <div>@success</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger alert-dismissible fade show app-alert" role="alert">
+            <div class="app-alert-title">Error</div>
+            <div>@error</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(warning))
+    {
+        <div class="alert alert-warning alert-dismissible fade show app-alert" role="alert">
+            <div class="app-alert-title">Warning</div>
+            <div>@warning</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(info))
+    {
+        <div class="alert alert-info alert-dismissible fade show app-alert" role="alert">
+            <div class="app-alert-title">Information</div>
+            <div>@info</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+</div>

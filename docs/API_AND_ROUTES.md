@@ -1,12 +1,12 @@
 # API and Routes
 
-> **Status:** Phases 1–3 implement only `/`, `/Home/Privacy`, `/Home/Error`, and `/health`. Phase 3 adds no routes; it adds paging/services and cross-cutting correlation/problem-details behavior. Every other route below is **planned** and is implemented in its phase. Route names may be refined during implementation, but changes will be documented here.
+> **Status:** Phases 1–4 implement only `/`, `/Home/Privacy`, `/Home/Error`, and `/health`. Phase 3 added paging/services and cross-cutting correlation/problem-details behavior; Phase 4 renders `/` inside the admin layout but adds no routes. Every other route below is **planned** and is implemented in its phase. Route names may be refined during implementation, but changes will be documented here.
 
-## 0. Implemented in Phases 1–3
+## 0. Implemented in Phases 1–4
 
 | Method | Route | Purpose | Authorization |
 |---|---|---|---|
-| GET | `/` | Temporary Phase 2 setup status page (replaced by the dashboard in Phase 9) | Anonymous until Phase 5 |
+| GET | `/` | Phase 4 dashboard/status page inside the admin shell (replaced by the real dashboard in Phase 9) | Anonymous until Phase 5 |
 | GET | `/Home/Privacy` | Template privacy page | Anonymous until Phase 5 |
 | GET | `/Home/Error` | Error page | Anonymous |
 | GET | `/health` | JSON health check: `status`, `database`, and optional `message` | Anonymous (no sensitive data) |
@@ -27,6 +27,8 @@ Phase 3 adds cross-cutting HTTP behavior but no endpoints:
 - Known application exceptions produce `application/problem+json` with `traceId`. Validation failures also include an `errors` extension.
 - Unexpected exceptions return a generic 500 problem response in Production and are rethrown in Development when the response has not started.
 - `AddProblemDetails()` is registered so problem responses can resolve `IProblemDetailsService`.
+
+Phase 4 adds shared presentation only and no endpoints: the admin layout renders `_Sidebar`, `_Header`, `_Breadcrumb`, `_Notifications`, `_Footer`, and `_Pagination` partials. Later feature controllers will reuse these partials without route changes.
 
 ## 1. Conventions
 
@@ -82,7 +84,7 @@ Phase 3 adds cross-cutting HTTP behavior but no endpoints:
 
 | Method | Route | Purpose | Authorization |
 |---|---|---|---|
-| GET | `/` and `/Dashboard` | Dashboard page (Phase 9; `/` is a Phase 3 status page until then) | Authenticated |
+| GET | `/` and `/Dashboard` | Dashboard page (Phase 9; `/` is the Phase 4 dashboard/status page until then) | Authenticated |
 | GET | `/Dashboard/Stats` | JSON counts and summaries | Authenticated |
 | GET | `/Dashboard/EmployeesByDepartment` | JSON chart data | Authenticated |
 | GET | `/Dashboard/EmployeesByDesignation` | JSON chart data | Authenticated |

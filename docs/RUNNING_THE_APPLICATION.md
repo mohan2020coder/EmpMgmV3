@@ -1,6 +1,6 @@
 # Running the Application
 
-> **Phase 3 status:** the solution builds and runs. The temporary setup page is at `/` and a machine-readable health endpoint is at `/health`. The `emp_app` role and `employee_management_db` exist, migration `20261205100135_Phase02_InitialDomain` is applied, and authenticated PostgreSQL connectivity is verified (`/health` reports `"database":"connected"`). Phase 3 adds paging, DTOs/mapping, read-only services, repositories/unit of work, and correlation/problem-details middleware. No business modules or CRUD screens exist yet.
+> **Phase 4 status:** the solution builds and runs. The Phase 4 dashboard renders inside the admin shell at `/`, and a machine-readable health endpoint is at `/health`. The `emp_app` role and `employee_management_db` exist, migration `20261205100135_Phase02_InitialDomain` is applied, and authenticated PostgreSQL connectivity is verified (`/health` reports `"database":"connected"`). Phase 4 adds the admin layout, responsive sidebar, header/footer, breadcrumb, notifications, and pagination. No business modules, authentication, or CRUD screens exist yet.
 
 ## 1. Verified Environment (2026-12-05)
 
@@ -239,13 +239,13 @@ dotnet restore EmployeeManagementSystem.sln
 dotnet build EmployeeManagementSystem.sln -c Debug
 ```
 
-Verified in Phase 3: `Build succeeded` with **0 warnings** and **0 errors**.
+Verified in Phase 4: `Build succeeded` with **0 warnings** and **0 errors**.
 
 ```powershell
 dotnet test EmployeeManagementSystem.sln
 ```
 
-Verified in Phase 3: **25 passed**, 0 failed (2 application smoke tests, 2 EF model tests, and 21 Phase 3 unit tests).
+Verified in Phase 4: **25 passed**, 0 failed (2 application smoke tests, 2 EF model tests, and 21 Phase 3 unit tests).
 
 ## 6. Database Migrations
 
@@ -299,13 +299,13 @@ The `https` launch profile uses:
 - `https://localhost:7159`
 - `http://localhost:5154`
 
-Open the HTTPS URL. The temporary Phase 3 status page is at `/`, and the machine-readable health endpoint is at `/health`.
+Open the HTTPS URL. The Phase 4 dashboard is at `/`, and the machine-readable health endpoint is at `/health`.
 
-Expected Phase 3 results:
+Expected Phase 4 results:
 
 | URL | Expected |
 |---|---|
-| `/` | 200; shows the environment, .NET version, server time, and PostgreSQL status `Connected` |
+| `/` | 200; renders the admin shell with sidebar, header, breadcrumb, notifications, status cards, and footer |
 | `/health` | 200 JSON: `{"status":"ok","database":"connected"}` |
 | Any response | Includes an `X-Correlation-ID` header; a valid incoming value is reused |
 
@@ -355,6 +355,8 @@ Phase 2 added two model tests (`EmployeeManagement.Tests/Integration/AppDbContex
 
 Phase 3 added 21 unit tests: paging normalization (2), department service behavior (5), employee service behavior (5), correlation/exception middleware (7), and current-user claims (2). Service tests use `Fakes/InMemoryRepository` and `Fakes/InMemoryUnitOfWork`; they do not require a live database.
 
+Phase 4 updated the `/` smoke test to assert the Phase 4 dashboard shell (title, "Phase 4", "Dashboard"). It adds no new test projects and does not require a live database.
+
 Future database integration tests will use a separate database, `employee_management_test_db`, with migrations applied and data reset between tests. Tests never run against the development database.
 
 ## 9. Login (available from Phase 5)
@@ -372,7 +374,7 @@ Future database integration tests will use a separate database, `employee_manage
 | 1 | Temporary setup status page at `/`, health endpoint at `/health`, solution builds, 2 smoke tests pass |
 | 2 | Database role/database, first migration, authenticated connectivity; still no business modules |
 | 3 | Paging/DTO/mapping/read-only services, repository/unit of work, correlation and problem-details middleware; no routes or CRUD yet |
-| 4 | Admin layout and shared frontend components; no business modules yet |
+| 4 | Admin shell, responsive sidebar, header/footer, breadcrumb, notifications, pagination, and Phase 4 dashboard; no business modules yet |
 | 5 | Login, logout, user/role/permission management |
 | 6–8 | Departments, designations, employees, documents |
 | 9 | Dashboard |

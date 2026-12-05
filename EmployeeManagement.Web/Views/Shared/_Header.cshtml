@@ -1,0 +1,25 @@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+<header class="app-topbar">
+    <div class="app-topbar-start">
+        <button class="btn btn-light app-sidebar-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Open navigation">
+            <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5" />
+            </svg>
+        </button>
+        <div>
+            <div class="app-page-title">@(ViewData["Title"] ?? "Employee Management System")</div>
+            <div class="app-page-subtitle">@(ViewData["Subtitle"] ?? "People operations workspace")</div>
+        </div>
+    </div>
+
+    <div class="app-topbar-end">
+        <span class="app-environment-badge">@HostEnvironment.EnvironmentName</span>
+        <div class="app-user-chip" title="Authentication will be enabled in Phase 5">
+            <span class="app-user-avatar">AD</span>
+            <span class="app-user-meta">
+                <span class="app-user-name">Development Mode</span>
+                <span class="app-user-role">No sign-in yet</span>
+            </span>
+        </div>
+    </div>
+</header>

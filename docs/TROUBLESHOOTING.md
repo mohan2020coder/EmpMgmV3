@@ -128,8 +128,9 @@ Nullable reference types are enabled. Fix the nullability rather than adding `!`
 ### `The process cannot access the file ... because it is being used by another process`
 Stop any running `dotnet run` / `dotnet watch` / IIS Express process, then rebuild:
 ```powershell
-Get-Process dotnet -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process dotnet,EmployeeManagement.Web -ErrorAction SilentlyContinue | Stop-Process -Force
 ```
+The lock is usually held by `EmployeeManagement.Web` (not just the `dotnet` host). Verify with `Get-Process EmployeeManagement.Web` and stop that PID before rebuilding.
 
 ## 3. EF Core and Migrations
 
@@ -294,6 +295,24 @@ The Phase 1 smoke tests override `Database:CheckOnStartup=false` and clear `Conn
 
 ### Middleware test fails with `Value cannot be null. (Parameter 'provider')` or an empty response body
 `DefaultHttpContext` does not provide request services or a writable response body by default. For problem-details middleware tests, set `context.RequestServices` from `new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider()` and assign `context.Response.Body = new MemoryStream()`. Rewind the stream before reading it.
+
+### Admin shell renders without styles or sidebar
+**Cause:** `_Layout.cshtml` is not being used (a view sets `Layout = null`), `~/css/site.css` is stale/missing, or the shared partials were renamed.
+**Fix:** keep `_ViewStart.cshtml` pointing at `_Layout`, rebuild so `wwwroot/css/site.css` is copied, and verify the partials `_Sidebar`, `_Header`, `_Breadcrumb`, `_Notifications`, and `_Footer` exist under `Views/Shared`.
+
+### `_Pagination` throws `The model item passed into the ViewDataDictionary is of type ...`
+**Cause:** the partial expects `EmployeeManagement.Web.ViewModels.Shared.PaginationViewModel`.
+**Fix:** pass a `PaginationViewModel` from a feature view (`<partial name="_Pagination" model="Model.Pagination" />`). The partial does not render when `TotalPages <= 1`.
+
+### Breadcrumb always shows only Home/Current
+`_Breadcrumb` falls back to Home + the page title when `ViewData["Breadcrumbs"]` is missing or not a `IReadOnlyList<BreadcrumbItemViewModel>`. Set it in the view:
+```csharp
+ViewData["Breadcrumbs"] = new[]
+{
+    new BreadcrumbItemViewModel("Home", Url.Action("Index", "Home")),
+    new BreadcrumbItemViewModel("Departments", null, true)
+};
+```
 
 ### Login redirects back to the login page forever
 Check:

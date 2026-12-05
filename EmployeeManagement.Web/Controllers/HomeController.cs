@@ -30,7 +30,7 @@ public sealed class HomeController : Controller
     {
         var model = new PhaseStatusViewModel
         {
-            Phase = "Phase 1",
+            Phase = "Phase 4",
             EnvironmentName = _environment.EnvironmentName,
             DotNetVersion = Environment.Version.ToString(),
             ServerTimeUtc = DateTime.UtcNow,
