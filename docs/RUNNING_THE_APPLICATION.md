@@ -1,6 +1,6 @@
 # Running the Application
 
-> **Phase 2 status:** the solution builds and runs. The temporary setup page is at `/` and a machine-readable health endpoint is at `/health`. The `emp_app` role and `employee_management_db` exist, migration `20261205100135_Phase02_InitialDomain` is applied, and authenticated PostgreSQL connectivity is verified (`/health` reports `"database":"connected"`). No business modules exist yet.
+> **Phase 3 status:** the solution builds and runs. The temporary setup page is at `/` and a machine-readable health endpoint is at `/health`. The `emp_app` role and `employee_management_db` exist, migration `20261205100135_Phase02_InitialDomain` is applied, and authenticated PostgreSQL connectivity is verified (`/health` reports `"database":"connected"`). Phase 3 adds paging, DTOs/mapping, read-only services, repositories/unit of work, and correlation/problem-details middleware. No business modules or CRUD screens exist yet.
 
 ## 1. Verified Environment (2026-12-05)
 
@@ -182,8 +182,8 @@ Versions are pinned centrally in `Directory.Packages.props` and verified with `d
 
 | Project | Packages (resolved versions) |
 |---|---|
-| Infrastructure | `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4; `EFCore.NamingConventions` 10.0.1; `Microsoft.Extensions.Configuration.Abstractions` 10.0.15; `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.15 |
-| Application | `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.15 |
+| Infrastructure | `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4; `EFCore.NamingConventions` 10.0.1; ASP.NET Core framework reference (for `IHttpContextAccessor`) |
+| Application | `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.15; `Microsoft.Extensions.Logging.Abstractions` 10.0.15 |
 | Web | `Microsoft.EntityFrameworkCore.Design` 10.0.15 (`PrivateAssets=all`; required by `dotnet ef` in the startup project) |
 | Tests | `Microsoft.AspNetCore.Mvc.Testing` 10.0.15; `Microsoft.NET.Test.Sdk` 17.14.1; `xunit` 2.9.3; `xunit.runner.visualstudio` 3.1.4; `coverlet.collector` 6.0.4 |
 
@@ -191,7 +191,6 @@ Add later, when the phase starts:
 
 | Phase | Package |
 |---|---|
-| 3 | `Microsoft.Extensions.Logging.Abstractions` (Application services) |
 | 5 | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` (Infrastructure) |
 | 13 | `ClosedXML` (Excel); `QuestPDF` (PDF, pending license decision) |
 | 15 | `Moq` or `NSubstitute`; `Testcontainers.PostgreSql` (optional, requires Docker) |
@@ -240,13 +239,13 @@ dotnet restore EmployeeManagementSystem.sln
 dotnet build EmployeeManagementSystem.sln -c Debug
 ```
 
-Verified in Phase 2: `Build succeeded` with **0 warnings** and **0 errors**.
+Verified in Phase 3: `Build succeeded` with **0 warnings** and **0 errors**.
 
 ```powershell
 dotnet test EmployeeManagementSystem.sln
 ```
 
-Verified in Phase 2: **4 passed**, 0 failed (2 application smoke tests + 2 EF model tests).
+Verified in Phase 3: **25 passed**, 0 failed (2 application smoke tests, 2 EF model tests, and 21 Phase 3 unit tests).
 
 ## 6. Database Migrations
 
@@ -300,16 +299,25 @@ The `https` launch profile uses:
 - `https://localhost:7159`
 - `http://localhost:5154`
 
-Open the HTTPS URL. The temporary Phase 2 status page is at `/`, and the machine-readable health endpoint is at `/health`.
+Open the HTTPS URL. The temporary Phase 3 status page is at `/`, and the machine-readable health endpoint is at `/health`.
 
-Expected Phase 2 results:
+Expected Phase 3 results:
 
 | URL | Expected |
 |---|---|
 | `/` | 200; shows the environment, .NET version, server time, and PostgreSQL status `Connected` |
 | `/health` | 200 JSON: `{"status":"ok","database":"connected"}` |
+| Any response | Includes an `X-Correlation-ID` header; a valid incoming value is reused |
 
-Startup logs `PostgreSQL connection verified.` If `/health` reports `not-configured`, set the connection-string secret (section 4.2). If it reports `unavailable`, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+Check the correlation header from PowerShell:
+
+```powershell
+$response = Invoke-WebRequest -Uri "http://localhost:5154/health" `
+  -Headers @{ "X-Correlation-ID" = "manual-check" }
+$response.Headers["X-Correlation-ID"]
+```
+
+Expected: `manual-check`. A missing or invalid header falls back to the ASP.NET Core trace identifier. Startup logs `PostgreSQL connection verified.` If `/health` reports `not-configured`, set the connection-string secret (section 4.2). If it reports `unavailable`, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 Useful variants:
 
@@ -345,6 +353,8 @@ Phase 1 added two integration smoke tests (`EmployeeManagement.Tests/Integration
 
 Phase 2 added two model tests (`EmployeeManagement.Tests/Integration/AppDbContextModelTests.cs`) that inspect the EF Core design-time model for snake_case table/column names, check constraints, indexes, the `employee_code_seq` sequence, the `xmin` concurrency token, and soft-delete query filters. They do not require a live database.
 
+Phase 3 added 21 unit tests: paging normalization (2), department service behavior (5), employee service behavior (5), correlation/exception middleware (7), and current-user claims (2). Service tests use `Fakes/InMemoryRepository` and `Fakes/InMemoryUnitOfWork`; they do not require a live database.
+
 Future database integration tests will use a separate database, `employee_management_test_db`, with migrations applied and data reset between tests. Tests never run against the development database.
 
 ## 9. Login (available from Phase 5)
@@ -361,7 +371,8 @@ Future database integration tests will use a separate database, `employee_manage
 | 0 | Nothing (documentation only) |
 | 1 | Temporary setup status page at `/`, health endpoint at `/health`, solution builds, 2 smoke tests pass |
 | 2 | Database role/database, first migration, authenticated connectivity; still no business modules |
-| 3–4 | Layered architecture and admin layout; no business modules yet |
+| 3 | Paging/DTO/mapping/read-only services, repository/unit of work, correlation and problem-details middleware; no routes or CRUD yet |
+| 4 | Admin layout and shared frontend components; no business modules yet |
 | 5 | Login, logout, user/role/permission management |
 | 6–8 | Departments, designations, employees, documents |
 | 9 | Dashboard |

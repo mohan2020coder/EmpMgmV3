@@ -1,4 +1,7 @@
+using EmployeeManagement.Core.Interfaces;
 using EmployeeManagement.Infrastructure.Data;
+using EmployeeManagement.Infrastructure.Repositories;
+using EmployeeManagement.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +60,13 @@ public static class DependencyInjection
 
             options.UseSnakeCaseNamingConvention();
         });
+
+        services.AddHttpContextAccessor();
+        services.AddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
 
         return services;
     }

@@ -1,6 +1,6 @@
 # Phase Tracker
 
-**Current phase:** Phase 2 — complete, awaiting approval for Phase 3.
+**Current phase:** Phase 3 — complete, awaiting approval for Phase 4.
 **Rule:** Only one phase is in progress at a time. The next phase starts only after the user writes: `PHASE X COMPLETED. PROCEED TO NEXT PHASE.`
 
 ## Status Legend
@@ -20,7 +20,7 @@
 | 0 | Project planning and architecture | Complete | 2026-12-05 | 2026-12-05 | Documentation and design only; no application code |
 | 1 | Environment and solution setup | Complete | 2026-12-05 | 2026-12-05 | Solution, projects, CPM, DI, Npgsql, status page, health endpoint, 2 passing tests |
 | 2 | Core domain and database foundation | Complete | 2026-12-05 | 2026-12-05 | Entities, EF configurations, `Phase02_InitialDomain`, role/database created, schema and runtime connection verified |
-| 3 | Application architecture | Not started | — | — | Repositories, services, DTOs, logging |
+| 3 | Application architecture | Complete | 2026-12-05 | 2026-12-05 | Paging/exceptions, DTOs/mapping, read-only services, EF repository/UoW, correlation and problem-details middleware, 25 passing tests |
 | 4 | Frontend foundation | Not started | — | — | Layout, sidebar, shared components |
 | 5 | Authentication and authorization | Not started | — | — | Identity, roles, permissions, seed admin |
 | 6 | Department management | Not started | — | — | CRUD + validation |
@@ -66,7 +66,7 @@ A phase is complete only when all of the following are true:
 - [x] Planned routes and AJAX endpoints.
 - [x] Created initial documentation.
 - [x] Created this phase tracker.
-- [ ] Phase 1 approval (waiting for the user).
+- [x] Phase 1 approval received.
 
 ## Phase 1 Deliverables
 
@@ -83,7 +83,7 @@ A phase is complete only when all of the following are true:
 - [x] Added and passed two integration smoke tests.
 - [x] Verified EF tooling resolves the Npgsql provider and migrations assembly.
 - [x] Authenticated app-level PostgreSQL connection verified in Phase 2 (role/database created, `/health` connected).
-- [ ] Phase 2 approval (waiting for the user).
+- [x] Phase 2 approval received.
 
 ## Phase 2 Deliverables
 
@@ -99,7 +99,21 @@ A phase is complete only when all of the following are true:
 - [x] Verified tables, indexes, check constraints, and sequences through `psql`.
 - [x] Verified authenticated application connectivity: `/health` returns `"database":"connected"` and `/` shows `Connected`.
 - [x] Added two model-level integration tests; total test count is now 4 passing.
-- [ ] Phase 3 approval (waiting for the user).
+- [x] Phase 3 approval received.
+
+## Phase 3 Deliverables
+
+- [x] Added `PagedResult` and the shared exception hierarchy (`AppException`, `NotFoundException`, `ValidationException`, `ConflictException`, `ForbiddenException`).
+- [x] Added repository, unit-of-work, transaction, current-user, and date/time abstractions to Core.
+- [x] Added `PagedQuery`, feature query models, DTOs, and manual mapping extensions.
+- [x] Added read-only department, designation, and employee services with search, filtering, paging, lookups, and not-found handling.
+- [x] Added EF Core `EfRepository<T>`, `UnitOfWork`, `EfUnitOfWorkTransaction`, `CurrentUserService`, and `SystemDateTimeProvider`.
+- [x] Registered application/infrastructure services and added the ASP.NET Core framework reference to Infrastructure.
+- [x] Added correlation-ID and exception-handling middleware; registered `AddProblemDetails()`.
+- [x] Added service, paging, middleware, and current-user tests; total test count is now 25 passing.
+- [x] Verified runtime `/health` returns `{"status":"ok","database":"connected"}` and echoes `X-Correlation-ID`.
+- [x] Updated Phase 3 documentation.
+- [ ] Phase 4 approval (waiting for the user).
 
 ## Environment Snapshot (2026-12-05)
 
@@ -116,11 +130,11 @@ A phase is complete only when all of the following are true:
 | Applied migration | `20261205100135_Phase02_InitialDomain` |
 | Database objects | `departments`, `designations`, `employees`, `audit_logs`, `__EFMigrationsHistory`, `employee_code_seq` |
 | Connection secret | Stored in Web user secrets; never in source or logs |
-| Repository | `main`; Phase 1–2 files uncommitted, no secrets committed |
+| Repository | `main`; Phase 1–3 files uncommitted, no secrets committed |
 
 ## Confirmed Decisions (Phase 0)
 
-The user approved Phase 0 without changes, so these decisions are confirmed for Phase 2:
+The user approved Phase 0 without changes, so these decisions are confirmed for implementation:
 
 1. Domain primary keys use `int` identity, with unique business codes. (Alternative: UUID/UUIDv7.)
 2. Designations are global with a self-referencing hierarchy; department association is through employees.
@@ -136,3 +150,4 @@ The user approved Phase 0 without changes, so these decisions are confirmed for 
 | 2026-12-05 | 0 | Created project overview, architecture, database design, route plan, run guide, troubleshooting, phase tracker, and README |
 | 2026-12-05 | 1 | Created solution/projects, CPM, DI/Npgsql foundation, status page, health endpoint, and smoke tests |
 | 2026-12-05 | 2 | Added domain entities and EF configurations, applied `Phase02_InitialDomain`, created the database/role, and verified authenticated connectivity |
+| 2026-12-05 | 3 | Added paging/exceptions, DTOs/mapping, read-only services, EF repository/UoW, current-user/clock services, correlation and exception middleware, and 25 passing tests |

@@ -1,8 +1,8 @@
 # API and Routes
 
-> **Status:** Phases 1–2 implement only `/`, `/Home/Privacy`, `/Home/Error`, and `/health`. Phase 2 adds no routes; it connects `/health` to the database. Every other route below is **planned** and is implemented in its phase. Route names may be refined during implementation, but changes will be documented here.
+> **Status:** Phases 1–3 implement only `/`, `/Home/Privacy`, `/Home/Error`, and `/health`. Phase 3 adds no routes; it adds paging/services and cross-cutting correlation/problem-details behavior. Every other route below is **planned** and is implemented in its phase. Route names may be refined during implementation, but changes will be documented here.
 
-## 0. Implemented in Phases 1–2
+## 0. Implemented in Phases 1–3
 
 | Method | Route | Purpose | Authorization |
 |---|---|---|---|
@@ -21,6 +21,13 @@
 
 The startup database check is controlled by `Database:CheckOnStartup`; it logs a warning and does not crash the app when the database is unavailable. With the Phase 2 database configured, `/health` returns `{"status":"ok","database":"connected"}` and startup logs `PostgreSQL connection verified.`
 
+Phase 3 adds cross-cutting HTTP behavior but no endpoints:
+
+- Every response includes `X-Correlation-ID`. A valid incoming value (maximum 128 characters, no control characters) is reused; otherwise the ASP.NET Core trace identifier is used.
+- Known application exceptions produce `application/problem+json` with `traceId`. Validation failures also include an `errors` extension.
+- Unexpected exceptions return a generic 500 problem response in Production and are rethrown in Development when the response has not started.
+- `AddProblemDetails()` is registered so problem responses can resolve `IProblemDetailsService`.
+
 ## 1. Conventions
 
 - Standard MVC routing: `/{controller}/{action}/{id?}` with `id` as the route parameter.
@@ -30,6 +37,7 @@ The startup database check is controlled by `Database:CheckOnStartup`; it logs a
 - AJAX endpoints return JSON shaped as `{ success, message, data, errors }`.
 - Authorization uses permission policies, not just role names. The table shows the effective roles for readability.
 - HTTP status behavior: 400 validation, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict, 500 unexpected.
+- Known errors currently return `application/problem+json`; `traceId` matches the `X-Correlation-ID` response header. Later UI phases may add HTML-specific error rendering.
 - File downloads are always authorized controller actions; no direct static file URLs for private documents.
 
 ## 2. Account and Access
@@ -74,7 +82,7 @@ The startup database check is controlled by `Database:CheckOnStartup`; it logs a
 
 | Method | Route | Purpose | Authorization |
 |---|---|---|---|
-| GET | `/` and `/Dashboard` | Dashboard page (Phase 9; `/` is a Phase 2 status page until then) | Authenticated |
+| GET | `/` and `/Dashboard` | Dashboard page (Phase 9; `/` is a Phase 3 status page until then) | Authenticated |
 | GET | `/Dashboard/Stats` | JSON counts and summaries | Authenticated |
 | GET | `/Dashboard/EmployeesByDepartment` | JSON chart data | Authenticated |
 | GET | `/Dashboard/EmployeesByDesignation` | JSON chart data | Authenticated |

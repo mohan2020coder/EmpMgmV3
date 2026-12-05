@@ -1,6 +1,6 @@
 # Database Design
 
-> **Phase 2 status:** implemented and applied. The `emp_app` role and `employee_management_db` exist, and migration `20261205100135_Phase02_InitialDomain` created `departments`, `designations`, `employees`, `audit_logs`, their indexes/constraints, and `employee_code_seq`. Later tables remain planned for their phases.
+> **Phase 3 status:** no schema change. The Phase 2 database remains current: the `emp_app` role and `employee_management_db` exist, and migration `20261205100135_Phase02_InitialDomain` created `departments`, `designations`, `employees`, `audit_logs`, their indexes/constraints, and `employee_code_seq`. Later tables remain planned for their phases.
 
 ## 1. Database Strategy
 
@@ -367,7 +367,7 @@ Unique: `ux_payslips_run_employee`. Check: `net_pay = gross_earnings - total_ded
 
 Snapshotting the component name and amount keeps historical payslips stable even if configuration changes later.
 
-### 5.17 `audit_logs` (Phase 2 table; written from Phase 3)
+### 5.17 `audit_logs` (Phase 2 table; writes begin with audited operations in later phases)
 
 | Column | Type | Constraints |
 |---|---|---|
@@ -477,6 +477,7 @@ Rules:
 - `xmin` is mapped as a shadow `uint` property with `IsRowVersion()`. EF Core's Npgsql migration generator intentionally omits it from `CREATE TABLE`, so no physical `xmin` column is created; PostgreSQL supplies the system column.
 - Enum columns store strings and are protected by the check constraints listed above.
 - The database role `emp_app` owns the database; it is not a superuser.
+- Phase 3 introduced no schema change and no migration. The repository/unit-of-work layer uses the existing Phase 2 model.
 
 Commands (run from the solution root):
 

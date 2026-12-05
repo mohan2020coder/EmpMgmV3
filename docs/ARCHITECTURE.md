@@ -63,6 +63,7 @@ EmpMgmV3/
 |   |   |-- BaseEntity.cs
 |   |   |-- AuditableEntity.cs
 |   |   |-- ISoftDeletable.cs
+|   |   |-- SoftDeletableEntity.cs
 |   |   |-- PagedResult.cs
 |   |   |-- Result.cs
 |   |   `-- PaginationQuery.cs
@@ -108,6 +109,7 @@ EmpMgmV3/
 |   `-- Interfaces/
 |       |-- IRepository.cs
 |       |-- IUnitOfWork.cs
+|       |-- IUnitOfWorkTransaction.cs
 |       |-- ICurrentUserService.cs
 |       `-- IDateTimeProvider.cs
 |
@@ -115,6 +117,7 @@ EmpMgmV3/
 |   |-- Common/
 |   |   `-- Mappings/ (extension-method mapping classes)
 |   |-- DTOs/
+|   |   |-- Common/
 |   |   |-- Auth/
 |   |   |-- Employees/
 |   |   |-- Departments/
@@ -169,13 +172,14 @@ EmpMgmV3/
 |   |   `-- PermissionAuthorizationHandler.cs
 |   |-- Repositories/
 |   |   |-- EfRepository.cs
+|   |   |-- EfUnitOfWorkTransaction.cs
 |   |   `-- UnitOfWork.cs
 |   |-- Services/
 |   |   |-- FileStorageService.cs
 |   |   |-- SmtpEmailSender.cs
 |   |   |-- DevelopmentEmailSender.cs
 |   |   |-- CurrentUserService.cs
-|   |   `-- DateTimeProvider.cs
+|   |   `-- SystemDateTimeProvider.cs
 |   |-- QueryServices/
 |   |   |-- DashboardQueryService.cs
 |   |   `-- ReportQueryService.cs
@@ -211,6 +215,7 @@ EmpMgmV3/
 |   |   |-- Employees/
 |   |   `-- (one folder per feature)
 |   |-- Middleware/
+|   |   |-- CorrelationIdMiddleware.cs
 |   |   |-- ExceptionHandlingMiddleware.cs
 |   |   `-- SecurityHeadersMiddleware.cs
 |   |-- Filters/
@@ -230,6 +235,7 @@ EmpMgmV3/
 |-- EmployeeManagement.Tests/
 |   |-- Unit/
 |   |-- Integration/
+|   |-- Fakes/
 |   `-- EmployeeManagement.Tests.csproj
 |
 `-- docs/
@@ -282,6 +288,37 @@ Design choices implemented in Phase 2:
 - Mutable entities use the Npgsql `xmin` system column as a concurrency token.
 - Department-head and employee-department relationships form an intentional cycle; the migration adds the department-head FK after both tables exist.
 - The application role owns the database but is not a superuser.
+
+## 3.3 Phase 3 Implementation Map
+
+| Path | Purpose |
+|---|---|
+| `EmployeeManagement.Core/Common/PagedResult.cs` | Validated paging result shared by repositories and services |
+| `EmployeeManagement.Core/Exceptions/` | `AppException`, `NotFoundException`, `ValidationException`, `ConflictException`, `ForbiddenException` |
+| `EmployeeManagement.Core/Interfaces/` | `IRepository<T>`, `IUnitOfWork`, `IUnitOfWorkTransaction`, `ICurrentUserService`, `IDateTimeProvider` |
+| `EmployeeManagement.Application/Models/` | `PagedQuery` normalization plus department, designation, and employee query models |
+| `EmployeeManagement.Application/DTOs/` | `LookupDto`, `DepartmentDto`, `DesignationDto`, `EmployeeDto` (no salary field) |
+| `EmployeeManagement.Application/Common/Mappings/` | Explicit `ToDto`/`ToDisplayName` extension mappings |
+| `EmployeeManagement.Application/Interfaces/` | Read-only service contracts for departments, designations, and employees |
+| `EmployeeManagement.Application/Services/` | Paged/search/filter/lookup services using `IUnitOfWork` and `ILogger<T>` |
+| `EmployeeManagement.Infrastructure/Repositories/` | `EfRepository<T>`, `UnitOfWork`, `EfUnitOfWorkTransaction` |
+| `EmployeeManagement.Infrastructure/Services/` | `CurrentUserService` and `SystemDateTimeProvider` |
+| `EmployeeManagement.Web/Middleware/CorrelationIdMiddleware.cs` | Reuses/sanitizes `X-Correlation-ID`, updates `TraceIdentifier`, and adds a logging scope |
+| `EmployeeManagement.Web/Middleware/ExceptionHandlingMiddleware.cs` | Maps known exceptions to problem details; hides unexpected details in production |
+| `EmployeeManagement.Tests/Fakes/` | In-memory repository and unit of work for service tests |
+| `EmployeeManagement.Tests/Unit/` | Paging, service, middleware, and current-user tests |
+
+Phase 3 is intentionally read-only. It adds no controllers, views, CRUD operations, authentication, or database migration. Services return DTOs and never expose entities to Web.
+
+Middleware order is:
+
+```text
+CorrelationIdMiddleware
+  -> ExceptionHandlingMiddleware
+  -> development exception page / HSTS / HTTPS / routing / authorization / endpoints
+```
+
+`AddProblemDetails()` is registered because `Results.Problem(...)` resolves `IProblemDetailsService` when it executes.
 
 ## 4. Request Lifecycle
 
@@ -341,7 +378,7 @@ On failure:
 
 ## 5. Dependency Injection Plan
 
-Registration lives in `Program.cs` plus `AddApplication()` and `AddInfrastructure()` extension methods. Phase 1 registers the empty `AppDbContext`, Npgsql provider, snake_case naming convention, `DatabaseOptions`, and the empty application layer.
+Registration lives in `Program.cs` plus `AddApplication()` and `AddInfrastructure()` extension methods. Phase 3 registers `AppDbContext`, Npgsql, snake_case naming, `DatabaseOptions`, the generic repository, unit of work, current-user/clock services, and the three read-only application services. `AddApplication()` registers feature services; `AddInfrastructure()` registers persistence and request-context implementations.
 
 | Service | Lifetime | Reason |
 |---|---|---|
@@ -350,8 +387,9 @@ Registration lives in `Program.cs` plus `AddApplication()` and `AddInfrastructur
 | `IRepository<T>` / `EfRepository<T>` | Scoped | Shares the request's `DbContext` |
 | Application services (`IEmployeeService`, ...) | Scoped | Stateless per request; depend on scoped repositories |
 | `IFileStorageService` | Singleton or Scoped | Stateless local storage; Scoped is safer if it uses request context |
-| `ICurrentUserService` | Scoped | Reads `HttpContext.User` |
-| `IDateTimeProvider` | Singleton | Wraps `TimeProvider.System`; testable clock |
+| `ICurrentUserService` | Scoped | Reads `HttpContext.User` through `IHttpContextAccessor` |
+| `TimeProvider` | Singleton | System clock abstraction |
+| `IDateTimeProvider` | Singleton | Wraps `TimeProvider`; testable clock |
 | `IEmailSender` | Scoped | Depends on configuration/logger |
 | EF Core interceptors | Scoped | Depend on current user and time provider |
 | `IPermissionHandler` / authorization handler | Scoped | Uses `DbContext`/claims |
@@ -363,8 +401,8 @@ Rule of thumb: **Scoped for anything that touches the request or `DbContext`; Si
 | Concern | Implementation | Location |
 |---|---|---|
 | Validation | DataAnnotations + custom `ValidationAttribute` + service-level business validation | ViewModels, validators, services |
-| Exception handling | `ExceptionHandlingMiddleware` maps known exceptions; logs unknown ones | Web/Middleware |
-| Logging | `ILogger<T>` structured logging; correlation ID per request; no sensitive data | All layers via abstractions |
+| Exception handling | `ExceptionHandlingMiddleware` maps known exceptions to `application/problem+json`; logs unknown ones; hides details in production | Web/Middleware |
+| Logging | `ILogger<T>` structured logging; `X-Correlation-ID` scope per request; no sensitive data | All layers via abstractions |
 | Auditing | SaveChanges interceptors set audit fields and write `AuditLog` rows | Infrastructure |
 | Soft delete | `ISoftDeletable`, global query filters, explicit `IgnoreQueryFilters()` only in admin/audit contexts | Core + Infrastructure |
 | Transactions | `IUnitOfWork.BeginTransactionAsync()` for multi-step writes (leave approval, payroll) | Application + Infrastructure |
@@ -458,10 +496,11 @@ Rule of thumb: **Scoped for anything that touches the request or `DbContext`; Si
 
 ## 10. Error Handling and Logging
 
-- Known domain errors: `NotFoundException` (404), `ValidationException` (400 + form errors), `ConflictException` (409), `ForbiddenException` (403).
-- Unexpected errors: logged at `Error` with correlation ID; user sees a generic error page.
-- AJAX requests receive JSON `{ success, message, errors }` instead of HTML error pages.
-- Correlation ID is generated per request, added to logs and response headers, and shown on the error page for support.
+- Known domain errors: `NotFoundException` (404), `ValidationException` (400 + errors), `ConflictException` (409), `ForbiddenException` (403).
+- Unexpected errors: logged at `Error` with correlation ID; production returns a generic 500 problem response.
+- Phase 3 writes problem details as `application/problem+json` with `traceId`; validation errors are included in an `errors` extension. HTML error pages and AJAX-specific envelopes can be added in later phases.
+- Correlation ID comes from a valid incoming `X-Correlation-ID` (maximum 128 characters, no control characters), otherwise the ASP.NET Core trace identifier. It is added to logs and the response header.
+- Development rethrows unexpected exceptions when the response has not started; production hides them.
 - Log levels: `Information` for business milestones, `Warning` for rejected operations, `Error` for failures.
 
 ## 11. Testing Strategy
@@ -475,7 +514,7 @@ Rule of thumb: **Scoped for anything that touches the request or `DbContext`; Si
 
 Test database rule: use a separate database (`employee_management_test_db`), apply migrations, and reset data between tests. `EnsureCreated()` is not used, matching production migration behavior.
 
-Phase 1 added two `WebApplicationFactory` smoke tests. Phase 2 added two model tests that inspect the EF Core design-time model (table/column names, constraints, indexes, sequence, concurrency token, query filters). All four tests run without a live database. Future integration tests that touch PostgreSQL will use the dedicated test database.
+Phase 1 added two `WebApplicationFactory` smoke tests. Phase 2 added two model tests that inspect the EF Core design-time model (table/column names, constraints, indexes, sequence, concurrency token, query filters). Phase 3 added 21 tests: paging normalization, department/employee service behavior, correlation and exception middleware, and current-user claims. The suite now has **25 passing tests**, all without a live database. Future integration tests that touch PostgreSQL will use the dedicated test database.
 
 ## 12. Coding Conventions
 

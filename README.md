@@ -2,7 +2,7 @@
 
 A production-oriented Employee Management System built with **ASP.NET Core MVC (.NET 10)**, **C#**, **PostgreSQL**, and **Entity Framework Core**. This repository is also a structured learning project: every phase is explained, implemented, verified, and approved before the next phase begins.
 
-> **Current status: Phase 2 (core domain and database foundation) is complete, awaiting approval for Phase 3. The solution builds and runs, the `employee_management_db` schema is applied, and `/health` reports `"database":"connected"`. No business modules exist yet.**
+> **Current status: Phase 3 (application architecture) is complete, awaiting approval for Phase 4. The solution builds and runs, the `employee_management_db` schema is applied, `/health` reports `"database":"connected"`, and Phase 3 provides paging, DTOs/mapping, read-only services, repositories/unit of work, and correlation/problem-details middleware. No business modules or CRUD screens exist yet.**
 
 ## Technology Stack
 
@@ -64,10 +64,11 @@ dotnet test EmployeeManagementSystem.sln
 dotnet run --project EmployeeManagement.Web
 ```
 
-Open the HTTPS URL printed by the app (the `https` profile uses `https://localhost:7159`). Phase 2 provides:
+Open the HTTPS URL printed by the app (the `https` profile uses `https://localhost:7159`). Phase 3 provides:
 
 - `/` — temporary setup status page (environment, .NET version, PostgreSQL status `Connected`)
 - `/health` — JSON health endpoint returning `{"status":"ok","database":"connected"}`
+- `X-Correlation-ID` — present on every response; valid incoming values are reused for logs and problem details
 
 The database role and schema are already initialized. To recreate the role/database on a fresh machine, run:
 
@@ -88,7 +89,7 @@ dotnet ef database update --project EmployeeManagement.Infrastructure --startup-
 - Central Package Management: `Directory.Packages.props`
 - SDK pinning/roll-forward: `global.json`
 
-## Current Implementation (Phase 2)
+## Current Implementation (Phase 3)
 
 | Area | Status |
 |---|---|
@@ -101,9 +102,13 @@ dotnet ef database update --project EmployeeManagement.Infrastructure --startup-
 | Domain entities and EF configurations | Department, Designation, Employee, AuditLog + base types/enums |
 | Migration | `20261205100135_Phase02_InitialDomain` applied |
 | Applied schema | `departments`, `designations`, `employees`, `audit_logs`, `employee_code_seq` |
-| Status page and `/health` | Working; `/health` reports `connected` |
-| Tests | 4 passing (2 smoke + 2 model) |
-| Business modules | Not started (Phase 3+) |
+| Paging, DTOs, and mapping | `PagedQuery`/`PagedResult`, feature DTOs, explicit mapping extensions |
+| Read-only services | Department, designation, and employee paging/search/lookup services |
+| Persistence abstractions | Generic EF repository, unit of work, transaction wrapper, current-user/clock services |
+| Middleware | `X-Correlation-ID` handling and problem-details exception handling |
+| Status page and `/health` | Working; `/health` reports `connected` and correlation headers are verified |
+| Tests | 25 passing (4 integration/model + 21 unit) |
+| Business modules | Not started (Phase 6+) |
 
 ## Repository Conventions
 
@@ -121,8 +126,9 @@ dotnet ef database update --project EmployeeManagement.Infrastructure --startup-
 | 0 — Planning and architecture | Complete |
 | 1 — Environment and solution setup | Complete |
 | 2 — Core domain and database foundation | Complete |
-| 3 — Application architecture | Awaiting approval |
-| 4–16 | Not started |
+| 3 — Application architecture | Complete |
+| 4 — Frontend foundation | Awaiting approval |
+| 5–16 | Not started |
 
 See [docs/PHASE_TRACKER.md](docs/PHASE_TRACKER.md).
 

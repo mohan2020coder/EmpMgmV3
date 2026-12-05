@@ -261,6 +261,27 @@ Never enable detailed errors in production.
 ### `InvalidOperationException: Unable to resolve service for type ...`
 A DI registration is missing. Register the interface/implementation in `Program.cs` or the relevant `DependencyInjection` extension. Check lifetimes: a Singleton cannot depend on a Scoped service.
 
+### `No service for type 'EmployeeManagement.Core.Interfaces.IRepository...'`
+**Cause:** the generic repository or unit of work was not registered, or `AddInfrastructure(builder.Configuration)` is missing from `Program.cs`.
+**Fix:** keep both `builder.Services.AddApplication();` and `builder.Services.AddInfrastructure(builder.Configuration);`. `AddInfrastructure` registers `IUnitOfWork`, `IRepository<>`, `ICurrentUserService`, and `IDateTimeProvider`.
+
+### `Cannot consume scoped service ... from singleton`
+**Cause:** a singleton (for example a custom cache or hosted service) depends on `IUnitOfWork`, `AppDbContext`, or another scoped service.
+**Fix:** resolve scoped services inside `CreateAsyncScope()`/`CreateScope()` rather than capturing them in a singleton. `IUnitOfWork`, repositories, `AppDbContext`, and application services are scoped.
+
+### `No service for type 'Microsoft.AspNetCore.Http.IProblemDetailsService'`
+**Cause:** `Results.Problem(...)` was executed without `AddProblemDetails()`, or a unit test built a bare `DefaultHttpContext` without request services.
+**Fix:** register `builder.Services.AddProblemDetails();` in `Program.cs`. In middleware unit tests, set `context.RequestServices` with `AddLogging()` and `AddProblemDetails()`.
+
+### `X-Correlation-ID` response header is missing
+**Cause:** `CorrelationIdMiddleware` is not in the pipeline, or it runs after an exception/terminal middleware.
+**Fix:** register it before exception handling:
+```csharp
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+```
+The app reuses a valid incoming header (maximum 128 characters, no control characters) and otherwise uses the ASP.NET Core trace identifier.
+
 ### User secrets are not picked up
 - Secrets are loaded for the **startup project**, which is `EmployeeManagement.Web`.
 - Run commands with `--project EmployeeManagement.Web`, or from that directory.
@@ -268,8 +289,11 @@ A DI registration is missing. Register the interface/implementation in `Program.
 - Check the `UserSecretsId` in `EmployeeManagement.Web.csproj`; if it changed, secrets saved under the old id are ignored.
 - List keys (values are sensitive): `dotnet user-secrets list --project EmployeeManagement.Web`.
 
-### Integration tests try to connect to PostgreSQL
-The Phase 1 smoke tests override `Database:CheckOnStartup=false` and clear `ConnectionStrings:DefaultConnection`, so no database is needed. The Phase 2 model tests inspect the design-time model only. A future test that touches data must use the dedicated `employee_management_test_db` and apply migrations; never point tests at the development database.
+### Integration/unit tests try to connect to PostgreSQL
+The Phase 1 smoke tests override `Database:CheckOnStartup=false` and clear `ConnectionStrings:DefaultConnection`, so no database is needed. The Phase 2 model tests inspect the design-time model only. Phase 3 service tests use `Fakes/InMemoryRepository` and `Fakes/InMemoryUnitOfWork`. A future test that touches data must use the dedicated `employee_management_test_db` and apply migrations; never point tests at the development database.
+
+### Middleware test fails with `Value cannot be null. (Parameter 'provider')` or an empty response body
+`DefaultHttpContext` does not provide request services or a writable response body by default. For problem-details middleware tests, set `context.RequestServices` from `new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider()` and assign `context.Response.Body = new MemoryStream()`. Rewind the stream before reading it.
 
 ### Login redirects back to the login page forever
 Check:
@@ -320,7 +344,7 @@ All stored timestamps are UTC (`timestamptz`). Display conversion uses `Applicat
 Use `numeric(18,2)` and `decimal` in C#. Format for display with the configured culture/currency. Do not use `double` or `float` for money.
 
 ### Pagination page size is ignored
-The settings service clamps page size to `Application.MaxPageSize` (default 100). Requests above the maximum are reduced, not rejected.
+`PagedQuery.Normalize()` clamps page size to `PagedQuery.MaxPageSize` (100) and resets invalid values to `DefaultPageSize` (10). Requests above the maximum are reduced, not rejected.
 
 ### Charts are empty
 1. Confirm the JSON endpoint returns data (browser dev tools → Network).
