@@ -1,11 +1,8 @@
+using EmployeeManagement.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeManagement.Infrastructure.Data;
 
-/// <summary>
-/// The application's EF Core unit of work. Domain entity sets and entity
-/// configurations are added in Phase 2.
-/// </summary>
 public sealed class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options)
@@ -13,11 +10,22 @@ public sealed class AppDbContext : DbContext
     {
     }
 
+    public DbSet<Department> Departments => Set<Department>();
+
+    public DbSet<Designation> Designations => Set<Designation>();
+
+    public DbSet<Employee> Employees => Set<Employee>();
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        // Picks up every IEntityTypeConfiguration<T> in this assembly.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        modelBuilder.HasSequence<long>("employee_code_seq")
+            .StartsAt(1)
+            .IncrementsBy(1);
     }
 }

@@ -1,17 +1,17 @@
 # API and Routes
 
-> **Status:** Phase 1 implements only `/`, `/Home/Privacy`, `/Home/Error`, and `/health`. Every other route below is **planned** and is implemented in its phase. Route names may be refined during implementation, but changes will be documented here.
+> **Status:** Phases 1–2 implement only `/`, `/Home/Privacy`, `/Home/Error`, and `/health`. Phase 2 adds no routes; it connects `/health` to the database. Every other route below is **planned** and is implemented in its phase. Route names may be refined during implementation, but changes will be documented here.
 
-## 0. Implemented in Phase 1
+## 0. Implemented in Phases 1–2
 
 | Method | Route | Purpose | Authorization |
 |---|---|---|---|
-| GET | `/` | Temporary Phase 1 setup status page (replaced by the dashboard in Phase 9) | Anonymous until Phase 5 |
+| GET | `/` | Temporary Phase 2 setup status page (replaced by the dashboard in Phase 9) | Anonymous until Phase 5 |
 | GET | `/Home/Privacy` | Template privacy page | Anonymous until Phase 5 |
 | GET | `/Home/Error` | Error page | Anonymous |
-| GET | `/health` | JSON health check: `status`, `database`, `message`, `utc` | Anonymous (no sensitive data) |
+| GET | `/health` | JSON health check: `status`, `database`, and optional `message` | Anonymous (no sensitive data) |
 
-`/health` responses in Phase 1:
+`/health` responses after Phase 2:
 
 | Condition | HTTP | `status` | `database` |
 |---|---|---|---|
@@ -19,7 +19,7 @@
 | Connection string present, database reachable | 200 | `ok` | `connected` |
 | Connection string present, database unreachable | 503 | `degraded` | `unavailable` |
 
-The startup database check is controlled by `Database:CheckOnStartup`; it logs a warning and does not crash the app when the database is unavailable.
+The startup database check is controlled by `Database:CheckOnStartup`; it logs a warning and does not crash the app when the database is unavailable. With the Phase 2 database configured, `/health` returns `{"status":"ok","database":"connected"}` and startup logs `PostgreSQL connection verified.`
 
 ## 1. Conventions
 
@@ -74,7 +74,7 @@ The startup database check is controlled by `Database:CheckOnStartup`; it logs a
 
 | Method | Route | Purpose | Authorization |
 |---|---|---|---|
-| GET | `/` and `/Dashboard` | Dashboard page (Phase 9; `/` is a Phase 1 status page until then) | Authenticated |
+| GET | `/` and `/Dashboard` | Dashboard page (Phase 9; `/` is a Phase 2 status page until then) | Authenticated |
 | GET | `/Dashboard/Stats` | JSON counts and summaries | Authenticated |
 | GET | `/Dashboard/EmployeesByDepartment` | JSON chart data | Authenticated |
 | GET | `/Dashboard/EmployeesByDesignation` | JSON chart data | Authenticated |

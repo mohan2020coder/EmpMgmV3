@@ -1,6 +1,6 @@
 # Phase Tracker
 
-**Current phase:** Phase 1 — complete, awaiting approval for Phase 2.
+**Current phase:** Phase 2 — complete, awaiting approval for Phase 3.
 **Rule:** Only one phase is in progress at a time. The next phase starts only after the user writes: `PHASE X COMPLETED. PROCEED TO NEXT PHASE.`
 
 ## Status Legend
@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|
 | 0 | Project planning and architecture | Complete | 2026-12-05 | 2026-12-05 | Documentation and design only; no application code |
 | 1 | Environment and solution setup | Complete | 2026-12-05 | 2026-12-05 | Solution, projects, CPM, DI, Npgsql, status page, health endpoint, 2 passing tests |
-| 2 | Core domain and database foundation | Not started | — | — | `InitialDomain` migration; database/role creation |
+| 2 | Core domain and database foundation | Complete | 2026-12-05 | 2026-12-05 | Entities, EF configurations, `Phase02_InitialDomain`, role/database created, schema and runtime connection verified |
 | 3 | Application architecture | Not started | — | — | Repositories, services, DTOs, logging |
 | 4 | Frontend foundation | Not started | — | — | Layout, sidebar, shared components |
 | 5 | Authentication and authorization | Not started | — | — | Identity, roles, permissions, seed admin |
@@ -82,8 +82,24 @@ A phase is complete only when all of the following are true:
 - [x] Ran the application and verified the Phase 1 status page and `/health`.
 - [x] Added and passed two integration smoke tests.
 - [x] Verified EF tooling resolves the Npgsql provider and migrations assembly.
-- [ ] Authenticated app-level PostgreSQL connection (pending the Phase 2 role/database and password).
+- [x] Authenticated app-level PostgreSQL connection verified in Phase 2 (role/database created, `/health` connected).
 - [ ] Phase 2 approval (waiting for the user).
+
+## Phase 2 Deliverables
+
+- [x] Added shared base types: `BaseEntity`, `AuditableEntity`, `ISoftDeletable`, `SoftDeletableEntity`.
+- [x] Added `Gender`, `EmploymentType`, `EmploymentStatus`, and `AuditActionType` enums.
+- [x] Added `Department`, `Designation`, `Employee`, and `AuditLog` entities.
+- [x] Added EF Core configurations for all Phase 2 entities.
+- [x] Added `DbSet` properties and the `employee_code_seq` sequence to `AppDbContext`.
+- [x] Enforced snake_case naming, enum-to-string conversion, check constraints, indexes, partial unique indexes, soft-delete query filters, and `xmin` concurrency tokens.
+- [x] Generated and reviewed migration `20261205100135_Phase02_InitialDomain`.
+- [x] Created role `emp_app` and database `employee_management_db` without dropping existing objects.
+- [x] Applied the migration successfully.
+- [x] Verified tables, indexes, check constraints, and sequences through `psql`.
+- [x] Verified authenticated application connectivity: `/health` returns `"database":"connected"` and `/` shows `Connected`.
+- [x] Added two model-level integration tests; total test count is now 4 passing.
+- [ ] Phase 3 approval (waiting for the user).
 
 ## Environment Snapshot (2026-12-05)
 
@@ -96,7 +112,11 @@ A phase is complete only when all of the following are true:
 | `dotnet-ef` | 10.0.15 |
 | Solution | `EmployeeManagementSystem.sln` (classic format) |
 | Package management | Central Package Management in `Directory.Packages.props` |
-| Repository | `main`; Phase 1 files uncommitted, no secrets committed |
+| Database | `employee_management_db`, owned by `emp_app` |
+| Applied migration | `20261205100135_Phase02_InitialDomain` |
+| Database objects | `departments`, `designations`, `employees`, `audit_logs`, `__EFMigrationsHistory`, `employee_code_seq` |
+| Connection secret | Stored in Web user secrets; never in source or logs |
+| Repository | `main`; Phase 1–2 files uncommitted, no secrets committed |
 
 ## Confirmed Decisions (Phase 0)
 
@@ -115,3 +135,4 @@ The user approved Phase 0 without changes, so these decisions are confirmed for 
 |---|---|---|
 | 2026-12-05 | 0 | Created project overview, architecture, database design, route plan, run guide, troubleshooting, phase tracker, and README |
 | 2026-12-05 | 1 | Created solution/projects, CPM, DI/Npgsql foundation, status page, health endpoint, and smoke tests |
+| 2026-12-05 | 2 | Added domain entities and EF configurations, applied `Phase02_InitialDomain`, created the database/role, and verified authenticated connectivity |

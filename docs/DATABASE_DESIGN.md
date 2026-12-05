@@ -1,6 +1,6 @@
 # Database Design
 
-> **Phase 1 status:** no database role, database, table, or migration exists yet. This document is the approved target design. Phase 2 creates the `emp_app` role and `employee_management_db`, then adds the first `InitialDomain` migration.
+> **Phase 2 status:** implemented and applied. The `emp_app` role and `employee_management_db` exist, and migration `20261205100135_Phase02_InitialDomain` created `departments`, `designations`, `employees`, `audit_logs`, their indexes/constraints, and `employee_code_seq`. Later tables remain planned for their phases.
 
 ## 1. Database Strategy
 
@@ -17,7 +17,7 @@
 | Enums | Stored as strings with check constraints for readability and safe reordering |
 | Soft delete | Master/document entities; global query filters; audit/payroll/attendance are immutable history |
 | Auditing | `created_at_utc`, `created_by`, `updated_at_utc`, `updated_by` on mutable entities + `audit_logs` table |
-| Concurrency | PostgreSQL `xmin` system column as concurrency token on mutable entities |
+| Concurrency | PostgreSQL `xmin` system column as concurrency token on mutable entities, mapped as a shadow `uint xmin` property with `IsRowVersion()` |
 | Migrations | One migration per schema-changing phase, never `EnsureCreated()`, never drop the database to fix a migration |
 
 ## 2. Naming and Type Conventions
@@ -466,6 +466,17 @@ Rules:
 - `dotnet ef migrations remove` is allowed only if the migration has **not** been applied to a shared database.
 - Never drop the database to fix migration drift. Diagnose and correct with a new migration.
 - Migrations are generated in `EmployeeManagement.Infrastructure/Data/Migrations`.
+
+### 7.1 Phase 2 Implementation Notes
+
+- The first migration is `20261205100135_Phase02_InitialDomain`; it is applied.
+- `employee_code_seq` is a PostgreSQL `bigint` sequence. Application code will call `nextval` and format `EMP-00001` when employee creation is implemented in Phase 8.
+- `employees.user_id` and `employees.profile_photo_path` are intentionally absent until Phase 5 and Phase 8, matching the migration plan.
+- Soft-delete query filters are configured for `Department`, `Designation`, and `Employee`.
+- Partial unique indexes use `WHERE is_deleted = false` for department name and designation title.
+- `xmin` is mapped as a shadow `uint` property with `IsRowVersion()`. EF Core's Npgsql migration generator intentionally omits it from `CREATE TABLE`, so no physical `xmin` column is created; PostgreSQL supplies the system column.
+- Enum columns store strings and are protected by the check constraints listed above.
+- The database role `emp_app` owns the database; it is not a superuser.
 
 Commands (run from the solution root):
 

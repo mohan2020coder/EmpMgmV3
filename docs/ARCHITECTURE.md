@@ -256,7 +256,32 @@ EmpMgmV3/
 | `EmployeeManagement.Web/Views/Home/Index.cshtml` | Temporary Phase 1 verification page |
 | `EmployeeManagement.Tests/Integration/ApplicationSmokeTests.cs` | `WebApplicationFactory` smoke tests for `/` and `/health` |
 
-Connections are registered in `AddInfrastructure`, but the connection string is read from configuration (user secrets in development). A non-secret local fallback lets the app start before Phase 2 creates the role and database. Authenticated connectivity is intentionally deferred.
+Connections are registered in `AddInfrastructure`, but the connection string is read from configuration (user secrets in development). A non-secret local fallback lets the app start before the role and database exist. Authenticated connectivity is now verified after Phase 2.
+
+## 3.2 Phase 2 Implementation Map
+
+| Path | Purpose |
+|---|---|
+| `EmployeeManagement.Core/Common/` | `BaseEntity`, `AuditableEntity`, `ISoftDeletable`, `SoftDeletableEntity` |
+| `EmployeeManagement.Core/Enums/` | `Gender`, `EmploymentType`, `EmploymentStatus`, `AuditActionType` |
+| `EmployeeManagement.Core/Entities/Department.cs` | Department with optional head employee and soft delete |
+| `EmployeeManagement.Core/Entities/Designation.cs` | Self-referencing designation hierarchy |
+| `EmployeeManagement.Core/Entities/Employee.cs` | Employee demographics, organization links, manager, salary, status |
+| `EmployeeManagement.Core/Entities/AuditLog.cs` | Append-only audit table entity |
+| `EmployeeManagement.Infrastructure/Data/Configurations/` | Table mapping, constraints, indexes, relationships, query filters, `xmin` |
+| `EmployeeManagement.Infrastructure/Data/AppDbContext.cs` | `DbSet`s, configuration discovery, `employee_code_seq` |
+| `EmployeeManagement.Infrastructure/Data/Migrations/` | `Phase02_InitialDomain` migration and model snapshot |
+| `scripts/Initialize-Phase2Database.ps1` | Idempotent role/database/secrets/migration setup helper |
+
+Design choices implemented in Phase 2:
+
+- Primary keys are `int` identity columns; `audit_logs.id` is `bigint`.
+- Enums use `HasConversion<string>()` with explicit check constraints.
+- Money uses `numeric(18,2)` via `HasPrecision(18, 2)`.
+- Soft-deletable entities use global query filters; `AuditLog` has no soft delete.
+- Mutable entities use the Npgsql `xmin` system column as a concurrency token.
+- Department-head and employee-department relationships form an intentional cycle; the migration adds the department-head FK after both tables exist.
+- The application role owns the database but is not a superuser.
 
 ## 4. Request Lifecycle
 
@@ -450,7 +475,7 @@ Rule of thumb: **Scoped for anything that touches the request or `DbContext`; Si
 
 Test database rule: use a separate database (`employee_management_test_db`), apply migrations, and reset data between tests. `EnsureCreated()` is not used, matching production migration behavior.
 
-Phase 1 has two `WebApplicationFactory` smoke tests. They override `Database:CheckOnStartup=false` and clear the connection string, so they never need a live database. Future integration tests that touch PostgreSQL will use the dedicated test database.
+Phase 1 added two `WebApplicationFactory` smoke tests. Phase 2 added two model tests that inspect the EF Core design-time model (table/column names, constraints, indexes, sequence, concurrency token, query filters). All four tests run without a live database. Future integration tests that touch PostgreSQL will use the dedicated test database.
 
 ## 12. Coding Conventions
 

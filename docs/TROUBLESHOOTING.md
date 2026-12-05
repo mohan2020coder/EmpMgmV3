@@ -92,6 +92,20 @@ dotnet --list-runtimes
 ### `NETSDK1045: The current .NET SDK does not support targeting .NET 10`
 A `global.json` may pin an older SDK. Check `global.json` and ensure `dotnet --version` reports 10.x.
 
+### `[System.Security.Cryptography.RandomNumberGenerator] does not contain a method named 'Fill'`
+**Cause:** `RandomNumberGenerator.Fill` is a .NET Core API, but Windows PowerShell 5.1 runs on .NET Framework.
+**Fix:** use an instance:
+```powershell
+$bytes = New-Object byte[] 24
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+```
+The Phase 2 setup script uses this compatible form.
+
+### `CREATE DATABASE cannot run inside a transaction block`
+**Cause:** `CREATE DATABASE` was placed inside a `DO $$ ... $$` block or another transaction.
+**Fix:** run `CREATE DATABASE employee_management_db OWNER emp_app;` as its own statement. The setup script runs it separately and only when the database is absent.
+
 ## 2. NuGet and Build
 
 ### `NU1101: Unable to find package ...`
@@ -150,7 +164,7 @@ If the pending change is unexpected, inspect the generated migration before appl
 
 ### `relation "..." already exists`
 **Cause:** the database has objects not tracked by migrations (for example, created manually or by `EnsureCreated()`), or migrations were applied out of order.
-**Fix:** compare `\dt` with `__ef_migrations_history`, then add a corrective migration. **Do not drop the database.** If this is a disposable local database created during development and it contains no data, a controlled reset is acceptable only with explicit approval.
+**Fix:** compare `\dt` with `"__EFMigrationsHistory"`, then add a corrective migration. **Do not drop the database.** If this is a disposable local database created during development and it contains no data, a controlled reset is acceptable only with explicit approval.
 
 ### `column "..." of relation "..." does not exist`
 A migration was not applied. Run `dotnet ef database update` with the correct startup project. Restart the app after updating.
@@ -171,6 +185,22 @@ Same as above. Call `.ToUniversalTime()` at the boundary or keep all stored valu
 ### `DbUpdateConcurrencyException`
 **Cause:** another user changed the row (`xmin` concurrency token).
 **Fix:** the application should reload and show "The record was modified by another user. Reload and try again." Do not silently retry a financial or leave-balance write.
+
+### `'NpgsqlEntityFrameworkCorePostgreSQLOptionsBuilder' does not contain a definition for 'UseXminAsConcurrencyToken'`
+**Cause:** Npgsql 10.0.4 does not expose that helper.
+**Fix:** map the system column explicitly:
+```csharp
+builder.Property<uint>("xmin").IsRowVersion();
+```
+The migration generator intentionally omits `xmin` from `CREATE TABLE`; PostgreSQL already provides it. If a generated migration contains `AddColumn<uint>("xmin", ...)`, delete that operation and regenerate or correct the migration before applying it.
+
+### Check constraints are missing from the runtime model
+**Cause:** EF Core 10 uses a read-optimized runtime model that does not carry all design-time metadata.
+**Fix:** inspect `dbContext.GetService<IDesignTimeModel>().Model` in tests or design-time code. Use `GetDeclaredQueryFilters()` rather than the obsolete `GetQueryFilter()`.
+
+### A soft-deleted department/designation/employee still appears, or a related row disappears
+**Cause:** global query filters apply to `Department`, `Designation`, and `Employee`, including required navigations.
+**Fix:** use `IgnoreQueryFilters()` only in explicit administrative queries, and review required relationships before filtering. Business listings should use the filtered sets; restore/audit screens should opt in deliberately.
 
 ### `duplicate key value violates unique constraint "ux_employees_email"`
 **Cause:** duplicate business data.
@@ -200,13 +230,17 @@ dotnet run --project EmployeeManagement.Web --urls "https://localhost:5002;http:
 **Fix:** run the `https` launch profile (default with `dotnet run` in this project), pass `--urls "https://localhost:7159;http://localhost:5154"`, or set `ASPNETCORE_HTTPS_PORT`. The warning is harmless for an HTTP-only local check.
 
 ### `PostgreSQL connection string is not configured` warning on startup
-**Expected in Phase 1.** No database role/database exists yet, and no secret is set. The app starts by design so the status page and `/health` work. After Phase 2:
+**Cause:** the `ConnectionStrings:DefaultConnection` user secret is missing (or belongs to a different project/`UserSecretsId`). The app still starts by design so the status page and `/health` remain available.
+**Fix:**
 ```powershell
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" `
   "Host=localhost;Port=5432;Database=employee_management_db;Username=emp_app;Password=YOUR_PASSWORD" `
   --project EmployeeManagement.Web
 ```
-`/health` changes from `not-configured` to `connected` when the credentials work. Do not add the password to `appsettings.json`.
+Phase 2 normally sets this through `scripts/Initialize-Phase2Database.ps1`. `/health` changes from `not-configured` to `connected` when the credentials work. Do not add the password to `appsettings.json`.
+
+### `password authentication failed for user "postgres"` while running the setup script
+The script prompts for the **superuser** password, not the application password. Use the password chosen when PostgreSQL 14 was installed. If it is unknown, reset it through `pg_hba.conf` `trust` for localhost, restart the service, run `ALTER ROLE postgres PASSWORD '...'`, then restore `md5`/`scram-sha-256` and restart again. Do not leave `trust` enabled.
 
 ### `/health` returns 503 with `"database":"unavailable"`
 The connection string exists but the server/database cannot be reached. Verify the service, port, database name, role, password, and `pg_hba.conf`. The message is intentionally generic; check the application log for the exception.
@@ -235,7 +269,7 @@ A DI registration is missing. Register the interface/implementation in `Program.
 - List keys (values are sensitive): `dotnet user-secrets list --project EmployeeManagement.Web`.
 
 ### Integration tests try to connect to PostgreSQL
-The Phase 1 smoke tests override `Database:CheckOnStartup=false` and clear `ConnectionStrings:DefaultConnection`, so no database is needed. A future test that touches data must use the dedicated `employee_management_test_db` and apply migrations; never point tests at the development database.
+The Phase 1 smoke tests override `Database:CheckOnStartup=false` and clear `ConnectionStrings:DefaultConnection`, so no database is needed. The Phase 2 model tests inspect the design-time model only. A future test that touches data must use the dedicated `employee_management_test_db` and apply migrations; never point tests at the development database.
 
 ### Login redirects back to the login page forever
 Check:

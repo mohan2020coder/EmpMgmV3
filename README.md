@@ -2,7 +2,7 @@
 
 A production-oriented Employee Management System built with **ASP.NET Core MVC (.NET 10)**, **C#**, **PostgreSQL**, and **Entity Framework Core**. This repository is also a structured learning project: every phase is explained, implemented, verified, and approved before the next phase begins.
 
-> **Current status: Phase 1 (environment and solution setup) is complete. The solution builds and runs. There is no database schema yet; Phase 2 starts only after approval.**
+> **Current status: Phase 2 (core domain and database foundation) is complete, awaiting approval for Phase 3. The solution builds and runs, the `employee_management_db` schema is applied, and `/health` reports `"database":"connected"`. No business modules exist yet.**
 
 ## Technology Stack
 
@@ -64,12 +64,18 @@ dotnet test EmployeeManagementSystem.sln
 dotnet run --project EmployeeManagement.Web
 ```
 
-Open the HTTPS URL printed by the app (the `https` profile uses `https://localhost:7159`). Phase 1 provides:
+Open the HTTPS URL printed by the app (the `https` profile uses `https://localhost:7159`). Phase 2 provides:
 
-- `/` — temporary setup status page (environment, .NET version, PostgreSQL status)
-- `/health` — JSON health endpoint
+- `/` — temporary setup status page (environment, .NET version, PostgreSQL status `Connected`)
+- `/health` — JSON health endpoint returning `{"status":"ok","database":"connected"}`
 
-Database migrations become available after Phase 2:
+The database role and schema are already initialized. To recreate the role/database on a fresh machine, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Initialize-Phase2Database.ps1
+```
+
+To apply pending migrations manually:
 
 ```powershell
 dotnet ef database update --project EmployeeManagement.Infrastructure --startup-project EmployeeManagement.Web
@@ -82,7 +88,7 @@ dotnet ef database update --project EmployeeManagement.Infrastructure --startup-
 - Central Package Management: `Directory.Packages.props`
 - SDK pinning/roll-forward: `global.json`
 
-## Current Implementation (Phase 1)
+## Current Implementation (Phase 2)
 
 | Area | Status |
 |---|---|
@@ -90,10 +96,14 @@ dotnet ef database update --project EmployeeManagement.Infrastructure --startup-
 | Project references | Configured in the planned direction |
 | Central Package Management | Configured |
 | EF Core `AppDbContext` + Npgsql + snake_case naming | Registered |
-| PostgreSQL connection string | Mechanism configured; secret pending Phase 2 credentials |
-| Phase 1 status page and `/health` | Working |
-| Integration smoke tests | 2 passing |
-| Database schema/migrations | Not started (Phase 2) |
+| PostgreSQL role/database | `emp_app` / `employee_management_db` created |
+| Connection string | Stored in Web user secrets |
+| Domain entities and EF configurations | Department, Designation, Employee, AuditLog + base types/enums |
+| Migration | `20261205100135_Phase02_InitialDomain` applied |
+| Applied schema | `departments`, `designations`, `employees`, `audit_logs`, `employee_code_seq` |
+| Status page and `/health` | Working; `/health` reports `connected` |
+| Tests | 4 passing (2 smoke + 2 model) |
+| Business modules | Not started (Phase 3+) |
 
 ## Repository Conventions
 
@@ -110,8 +120,9 @@ dotnet ef database update --project EmployeeManagement.Infrastructure --startup-
 |---|---|
 | 0 — Planning and architecture | Complete |
 | 1 — Environment and solution setup | Complete |
-| 2 — Core domain and database foundation | Not started |
-| 3–16 | Not started |
+| 2 — Core domain and database foundation | Complete |
+| 3 — Application architecture | Awaiting approval |
+| 4–16 | Not started |
 
 See [docs/PHASE_TRACKER.md](docs/PHASE_TRACKER.md).
 
