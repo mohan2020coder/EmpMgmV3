@@ -1,6 +1,6 @@
 # Phase Tracker
 
-**Current phase:** Phase 0 — complete, awaiting approval for Phase 1.
+**Current phase:** Phase 1 — complete, awaiting approval for Phase 2.
 **Rule:** Only one phase is in progress at a time. The next phase starts only after the user writes: `PHASE X COMPLETED. PROCEED TO NEXT PHASE.`
 
 ## Status Legend
@@ -18,8 +18,8 @@
 | Phase | Name | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
 | 0 | Project planning and architecture | Complete | 2026-12-05 | 2026-12-05 | Documentation and design only; no application code |
-| 1 | Environment and solution setup | Not started | — | — | Requires Phase 0 approval |
-| 2 | Core domain and database foundation | Not started | — | — | `InitialDomain` migration |
+| 1 | Environment and solution setup | Complete | 2026-12-05 | 2026-12-05 | Solution, projects, CPM, DI, Npgsql, status page, health endpoint, 2 passing tests |
+| 2 | Core domain and database foundation | Not started | — | — | `InitialDomain` migration; database/role creation |
 | 3 | Application architecture | Not started | — | — | Repositories, services, DTOs, logging |
 | 4 | Frontend foundation | Not started | — | — | Layout, sidebar, shared components |
 | 5 | Authentication and authorization | Not started | — | — | Identity, roles, permissions, seed admin |
@@ -68,30 +68,50 @@ A phase is complete only when all of the following are true:
 - [x] Created this phase tracker.
 - [ ] Phase 1 approval (waiting for the user).
 
+## Phase 1 Deliverables
+
+- [x] Verified .NET SDK 10.0.404 and runtime 10.0.15.
+- [x] Verified PostgreSQL 14.7 server is accepting connections on `localhost:5432`.
+- [x] Installed `dotnet-ef` 10.0.15 to match EF Core 10.
+- [x] Created `EmployeeManagementSystem.sln` and five projects.
+- [x] Configured project references and dependency direction.
+- [x] Added `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.gitignore`, `.editorconfig`.
+- [x] Configured `AppDbContext`, Npgsql, snake_case naming, `DatabaseOptions`, `AddInfrastructure`, `AddApplication`.
+- [x] Initialized user secrets for the Web project (connection string not set until Phase 2 credentials exist).
+- [x] Built the solution with 0 warnings and 0 errors.
+- [x] Ran the application and verified the Phase 1 status page and `/health`.
+- [x] Added and passed two integration smoke tests.
+- [x] Verified EF tooling resolves the Npgsql provider and migrations assembly.
+- [ ] Authenticated app-level PostgreSQL connection (pending the Phase 2 role/database and password).
+- [ ] Phase 2 approval (waiting for the user).
+
 ## Environment Snapshot (2026-12-05)
 
 | Item | Value |
 |---|---|
-| .NET SDK | 10.0.404 |
+| .NET SDK | 10.0.404 (resolved through `global.json` 10.0.100 + `latestFeature`) |
 | .NET runtimes | 6.0.35, 7.0.20, 8.0.10, 10.0.15 |
-| PostgreSQL | 14 (`postgresql-x64-14`, running); 15 installed but not running |
+| PostgreSQL | 14.7 (`postgresql-x64-14`, running); 15 installed but not running |
 | `psql` | Not on PATH; `C:\Program Files\PostgreSQL\14\bin\psql.exe` |
-| `dotnet-ef` | Not installed |
-| Repository | `main`, clean at start, one initial commit |
+| `dotnet-ef` | 10.0.15 |
+| Solution | `EmployeeManagementSystem.sln` (classic format) |
+| Package management | Central Package Management in `Directory.Packages.props` |
+| Repository | `main`; Phase 1 files uncommitted, no secrets committed |
 
-## Decisions Awaiting Confirmation (before Phase 2)
+## Confirmed Decisions (Phase 0)
 
-These are recorded as defaults. Reply with changes if needed; otherwise Phase 1 can proceed and Phase 2 will use them.
+The user approved Phase 0 without changes, so these decisions are confirmed for Phase 2:
 
 1. Domain primary keys use `int` identity, with unique business codes. (Alternative: UUID/UUIDv7.)
-2. Designations are global with a self-referencing hierarchy; department association is through employees. (Alternative: each designation belongs to a department.)
+2. Designations are global with a self-referencing hierarchy; department association is through employees.
 3. Enums are stored as strings with check constraints.
 4. Manager role is added alongside Administrator and Employee.
-5. PDF export uses QuestPDF only after license confirmation; otherwise browser print-to-PDF.
-6. Manual mapping and DataAnnotations are used initially (no AutoMapper, no FluentValidation).
+5. Manual mapping and DataAnnotations are used initially (no AutoMapper, no FluentValidation).
+6. PDF export uses QuestPDF only after license confirmation in Phase 13; otherwise browser print-to-PDF.
 
 ## Changelog
 
 | Date | Phase | Change |
 |---|---|---|
 | 2026-12-05 | 0 | Created project overview, architecture, database design, route plan, run guide, troubleshooting, phase tracker, and README |
+| 2026-12-05 | 1 | Created solution/projects, CPM, DI/Npgsql foundation, status page, health endpoint, and smoke tests |

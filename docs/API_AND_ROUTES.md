@@ -1,6 +1,25 @@
 # API and Routes
 
-> **Status:** All routes below are **planned**. Nothing is implemented until its phase begins. Route names may be refined during implementation, but changes will be documented here.
+> **Status:** Phase 1 implements only `/`, `/Home/Privacy`, `/Home/Error`, and `/health`. Every other route below is **planned** and is implemented in its phase. Route names may be refined during implementation, but changes will be documented here.
+
+## 0. Implemented in Phase 1
+
+| Method | Route | Purpose | Authorization |
+|---|---|---|---|
+| GET | `/` | Temporary Phase 1 setup status page (replaced by the dashboard in Phase 9) | Anonymous until Phase 5 |
+| GET | `/Home/Privacy` | Template privacy page | Anonymous until Phase 5 |
+| GET | `/Home/Error` | Error page | Anonymous |
+| GET | `/health` | JSON health check: `status`, `database`, `message`, `utc` | Anonymous (no sensitive data) |
+
+`/health` responses in Phase 1:
+
+| Condition | HTTP | `status` | `database` |
+|---|---|---|---|
+| No connection string configured | 200 | `ok` | `not-configured` |
+| Connection string present, database reachable | 200 | `ok` | `connected` |
+| Connection string present, database unreachable | 503 | `degraded` | `unavailable` |
+
+The startup database check is controlled by `Database:CheckOnStartup`; it logs a warning and does not crash the app when the database is unavailable.
 
 ## 1. Conventions
 
@@ -55,7 +74,7 @@
 
 | Method | Route | Purpose | Authorization |
 |---|---|---|---|
-| GET | `/` and `/Dashboard` | Dashboard page | Authenticated |
+| GET | `/` and `/Dashboard` | Dashboard page (Phase 9; `/` is a Phase 1 status page until then) | Authenticated |
 | GET | `/Dashboard/Stats` | JSON counts and summaries | Authenticated |
 | GET | `/Dashboard/EmployeesByDepartment` | JSON chart data | Authenticated |
 | GET | `/Dashboard/EmployeesByDesignation` | JSON chart data | Authenticated |

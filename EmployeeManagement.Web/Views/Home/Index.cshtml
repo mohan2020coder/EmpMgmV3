@@ -1,0 +1,130 @@
+﻿@model EmployeeManagement.Web.ViewModels.PhaseStatusViewModel
+@{
+    ViewData["Title"] = "Setup status";
+
+    var databaseBadge = Model.DatabaseStatus switch
+    {
+        "Connected" => "text-bg-success",
+        "Not configured" => "text-bg-secondary",
+        _ => "text-bg-warning"
+    };
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Employee Management System</h1>
+            <p class="text-secondary mb-0">Phase 1 &mdash; development environment and solution setup</p>
+        </div>
+        <span class="badge text-bg-primary fs-6">@Model.Phase</span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-secondary small text-uppercase mb-1">Environment</div>
+                    <div class="fs-4 fw-semibold">@Model.EnvironmentName</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-secondary small text-uppercase mb-1">.NET runtime</div>
+                    <div class="fs-4 fw-semibold">@Model.DotNetVersion</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-secondary small text-uppercase mb-1">Server time (UTC)</div>
+                    <div class="fs-5 fw-semibold">@Model.ServerTimeUtc.ToString("yyyy-MM-dd HH:mm:ss")</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-secondary small text-uppercase mb-1">PostgreSQL</div>
+                    <div class="mb-2">
+                        <span class="badge @databaseBadge">@Model.DatabaseStatus</span>
+                    </div>
+                    <p class="small text-secondary mb-0">@Model.DatabaseMessage</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-lg-8">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">What Phase 1 set up</div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item px-0 d-flex justify-content-between">
+                            <span>Solution and five projects</span>
+                            <span class="badge text-bg-success">Done</span>
+                        </li>
+                        <li class="list-group-item px-0 d-flex justify-content-between">
+                            <span>Project references and dependency direction</span>
+                            <span class="badge text-bg-success">Done</span>
+                        </li>
+                        <li class="list-group-item px-0 d-flex justify-content-between">
+                            <span>Central Package Management</span>
+                            <span class="badge text-bg-success">Done</span>
+                        </li>
+                        <li class="list-group-item px-0 d-flex justify-content-between">
+                            <span>EF Core + Npgsql registration and snake_case naming</span>
+                            <span class="badge text-bg-success">Done</span>
+                        </li>
+                        <li class="list-group-item px-0 d-flex justify-content-between">
+                            <span>Database connection secret</span>
+                            @if (Model.DatabaseConfigured)
+                            {
+                                <span class="badge text-bg-success">Configured</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-warning">Action needed</span>
+                            }
+                        </li>
+                        <li class="list-group-item px-0 d-flex justify-content-between">
+                            <span>Database schema and migrations</span>
+                            <span class="badge text-bg-secondary">Phase 2</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">Next steps</div>
+                <div class="card-body">
+                    @if (!Model.DatabaseConfigured)
+                    {
+                        <p class="small mb-2">Store the connection string in user secrets (never in <code>appsettings.json</code>):</p>
+                        <pre class="bg-light border rounded p-2 small text-wrap mb-3">dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=employee_management_db;Username=emp_app;Password=YOUR_PASSWORD" --project EmployeeManagement.Web</pre>
+                        <p class="small text-secondary mb-3">The database and application role are created in Phase 2.</p>
+                    }
+                    else
+                    {
+                        <p class="small mb-3">The connection string is configured. The schema and migrations arrive in Phase 2.</p>
+                    }
+
+                    <p class="small mb-2">Machine-readable status:</p>
+                    <a class="btn btn-outline-primary btn-sm" href="/health">Open /health</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-info mt-4 mb-0" role="alert">
+        This page is a temporary Phase 1 verification screen. The professional admin layout is implemented in Phase 4.
+    </div>
+</div>

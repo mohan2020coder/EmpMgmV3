@@ -67,11 +67,20 @@ $env:Path -split ";" | Select-String "dotnet\\tools"
 ```
 
 ### The EF tool version does not match EF Core 10
-Pin a 10.x tool:
+The project uses global tool **10.0.15**. `dotnet tool update --version 10.0.15` will not downgrade an installed 11.x tool; uninstall first:
 ```powershell
-dotnet tool update --global dotnet-ef --version 10.0.0
+dotnet tool uninstall --global dotnet-ef
+dotnet tool install --global dotnet-ef --version 10.0.15
+dotnet ef --version
 ```
-The exact version will be recorded in Phase 1.
+If `dotnet ef` fails with a missing `Microsoft.NETCore.App` 11.x framework, the tool is too new for the installed runtimes. Install the matching 10.x tool as above.
+
+### `dotnet new sln` creates `EmployeeManagementSystem.slnx`
+.NET 10 defaults to the XML `.slnx` format. This repository uses a classic `.sln`. Create it with:
+```powershell
+dotnet new sln -n EmployeeManagementSystem -f sln
+```
+Adding a `.slnx` while tools expect `.sln` causes "solution file not found" errors. Use the extension of the file that actually exists.
 
 ### `The framework 'Microsoft.AspNetCore.App', version '10.0.x' was not found`
 Install the .NET 10 SDK/runtime. Verify:
@@ -92,6 +101,13 @@ A `global.json` may pin an older SDK. Check `global.json` and ensure `dotnet --v
 ### Package version conflicts across projects
 Central Package Management (`Directory.Packages.props`) is used. Change the version once there, not per project. Do not mix `PackageReference Version=` with CPM.
 
+### `NU1008: Projects that use central package version management should not define the version on the PackageReference`
+**Cause:** a `<PackageReference Include="..." Version="..." />` was added while `Directory.Packages.props` is active.
+**Fix:** remove `Version=` from the project file; keep the single version in `Directory.Packages.props`. To override one project intentionally, use `VersionOverride` (document why).
+
+### `NU1010` / package listed in `Directory.Packages.props` but not used
+Unused central versions are allowed but clutter the file. Remove unused entries, or add the `PackageReference` to the project that needs them. Run `dotnet list EmployeeManagementSystem.sln package` to see what actually resolves.
+
 ### `Build FAILED` with nullable warnings/errors
 Nullable reference types are enabled. Fix the nullability rather than adding `!` everywhere. Use `ArgumentNullException.ThrowIfNull` at public boundaries.
 
@@ -102,6 +118,13 @@ Get-Process dotnet -ErrorAction SilentlyContinue | Stop-Process -Force
 ```
 
 ## 3. EF Core and Migrations
+
+### `Your startup project 'EmployeeManagement.Web' doesn't reference Microsoft.EntityFrameworkCore.Design`
+The EF tools need the Design package **in the startup project** (not only in Infrastructure):
+```powershell
+dotnet add EmployeeManagement.Web/EmployeeManagement.Web.csproj package Microsoft.EntityFrameworkCore.Design
+```
+Keep `PrivateAssets="all"` so the design-time package does not flow to consumers or production output.
 
 ### `Unable to create a 'DbContext' of type ...`
 **Cause:** the tool cannot build the startup project or resolve the connection string.
@@ -172,6 +195,22 @@ Stop the process using the port, or run on another port:
 dotnet run --project EmployeeManagement.Web --urls "https://localhost:5002;http://localhost:5003"
 ```
 
+### `Failed to determine the https port for redirect`
+**Cause:** the app is running with only the HTTP profile, but `UseHttpsRedirection()` is enabled.
+**Fix:** run the `https` launch profile (default with `dotnet run` in this project), pass `--urls "https://localhost:7159;http://localhost:5154"`, or set `ASPNETCORE_HTTPS_PORT`. The warning is harmless for an HTTP-only local check.
+
+### `PostgreSQL connection string is not configured` warning on startup
+**Expected in Phase 1.** No database role/database exists yet, and no secret is set. The app starts by design so the status page and `/health` work. After Phase 2:
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" `
+  "Host=localhost;Port=5432;Database=employee_management_db;Username=emp_app;Password=YOUR_PASSWORD" `
+  --project EmployeeManagement.Web
+```
+`/health` changes from `not-configured` to `connected` when the credentials work. Do not add the password to `appsettings.json`.
+
+### `/health` returns 503 with `"database":"unavailable"`
+The connection string exists but the server/database cannot be reached. Verify the service, port, database name, role, password, and `pg_hba.conf`. The message is intentionally generic; check the application log for the exception.
+
 ### Browser warns about an invalid HTTPS certificate
 ```powershell
 dotnet dev-certs https --trust
@@ -187,6 +226,16 @@ Never enable detailed errors in production.
 
 ### `InvalidOperationException: Unable to resolve service for type ...`
 A DI registration is missing. Register the interface/implementation in `Program.cs` or the relevant `DependencyInjection` extension. Check lifetimes: a Singleton cannot depend on a Scoped service.
+
+### User secrets are not picked up
+- Secrets are loaded for the **startup project**, which is `EmployeeManagement.Web`.
+- Run commands with `--project EmployeeManagement.Web`, or from that directory.
+- `dotnet ef` uses `EmployeeManagement.Web` as `--startup-project` for the same reason.
+- Check the `UserSecretsId` in `EmployeeManagement.Web.csproj`; if it changed, secrets saved under the old id are ignored.
+- List keys (values are sensitive): `dotnet user-secrets list --project EmployeeManagement.Web`.
+
+### Integration tests try to connect to PostgreSQL
+The Phase 1 smoke tests override `Database:CheckOnStartup=false` and clear `ConnectionStrings:DefaultConnection`, so no database is needed. A future test that touches data must use the dedicated `employee_management_test_db` and apply migrations; never point tests at the development database.
 
 ### Login redirects back to the login page forever
 Check:

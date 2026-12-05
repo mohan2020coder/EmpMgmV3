@@ -48,11 +48,11 @@ There is no circular dependency. Infrastructure implements application-facing in
 
 This is slightly different from a pure "one folder per layer inside Web" approach: it prevents accidental coupling and makes the dependency direction visible in `.csproj` references. It is **not** overengineered: there are only four production projects and no generic repository-per-entity explosion.
 
-## 3. Planned Solution Structure
+## 3. Target Solution Structure
 
 ```text
-EmployeeManagementSystem/
-|-- EmployeeManagement.sln
+EmpMgmV3/
+|-- EmployeeManagementSystem.sln
 |-- Directory.Build.props
 |-- Directory.Packages.props
 |-- README.md
@@ -235,7 +235,28 @@ EmployeeManagementSystem/
 `-- docs/
 ```
 
-> The exact file list will grow per phase. This tree is the target shape, not a promise that every file appears in Phase 1.
+> The exact file list will grow per phase. This tree is the target shape. Phase 1 implements only the foundation shown in section 3.1.
+
+## 3.1 Phase 1 Implementation Map
+
+| Path | Purpose |
+|---|---|
+| `EmployeeManagementSystem.sln` | Classic solution (`.sln`) referencing all five projects |
+| `global.json` | Pins SDK `10.0.100` with `latestFeature` roll-forward |
+| `Directory.Build.props` | Nullable, implicit usings, latest C#, analyzers, deterministic builds |
+| `Directory.Packages.props` | Central Package Management; one version per package |
+| `EmployeeManagement.Core` | Empty project; domain types start in Phase 2 |
+| `EmployeeManagement.Application/DependencyInjection.cs` | `AddApplication` composition root; services start in Phase 3 |
+| `EmployeeManagement.Infrastructure/Data/AppDbContext.cs` | Empty `DbContext`; applies `IEntityTypeConfiguration<T>` from the assembly |
+| `EmployeeManagement.Infrastructure/Data/DatabaseOptions.cs` | `CheckOnStartup`, `CheckTimeoutSeconds` options |
+| `EmployeeManagement.Infrastructure/DependencyInjection.cs` | `AddInfrastructure`: Npgsql, snake_case naming, migrations assembly, options |
+| `EmployeeManagement.Web/Program.cs` | DI composition, `/health`, startup DB check, `public partial class Program` |
+| `EmployeeManagement.Web/Controllers/HomeController.cs` | Temporary setup page; shows DB status without failing startup |
+| `EmployeeManagement.Web/ViewModels/PhaseStatusViewModel.cs` | Status page model |
+| `EmployeeManagement.Web/Views/Home/Index.cshtml` | Temporary Phase 1 verification page |
+| `EmployeeManagement.Tests/Integration/ApplicationSmokeTests.cs` | `WebApplicationFactory` smoke tests for `/` and `/health` |
+
+Connections are registered in `AddInfrastructure`, but the connection string is read from configuration (user secrets in development). A non-secret local fallback lets the app start before Phase 2 creates the role and database. Authenticated connectivity is intentionally deferred.
 
 ## 4. Request Lifecycle
 
@@ -295,7 +316,7 @@ On failure:
 
 ## 5. Dependency Injection Plan
 
-Registration lives in `Program.cs` plus extension methods:
+Registration lives in `Program.cs` plus `AddApplication()` and `AddInfrastructure()` extension methods. Phase 1 registers the empty `AppDbContext`, Npgsql provider, snake_case naming convention, `DatabaseOptions`, and the empty application layer.
 
 | Service | Lifetime | Reason |
 |---|---|---|
@@ -373,7 +394,7 @@ Rule of thumb: **Scoped for anything that touches the request or `DbContext`; Si
 ### 8.6 snake_case database naming
 - **Chosen:** `EFCore.NamingConventions` (`UseSnakeCaseNamingConvention()`), producing `employees`, `employee_code`, `asp_net_users`.
 - **Why:** idiomatic PostgreSQL; avoids quoted PascalCase identifiers.
-- **Fallback:** if the package lags EF Core 10 support, configure table/column names explicitly in `IEntityTypeConfiguration` classes. This will be verified in Phase 2.
+- **Fallback:** if the package lags EF Core 10 support, configure table/column names explicitly in `IEntityTypeConfiguration` classes. Package resolution is confirmed (`EFCore.NamingConventions` 10.0.1); generated SQL names are verified with the first migration in Phase 2.
 
 ### 8.7 Soft delete with global query filters
 - **Chosen:** `is_deleted`, `deleted_at_utc`, `deleted_by` on master and document entities, global query filters.
@@ -428,6 +449,8 @@ Rule of thumb: **Scoped for anything that touches the request or `DbContext`; Si
 | Manual | Phase acceptance scripts with expected outputs | Documented per phase |
 
 Test database rule: use a separate database (`employee_management_test_db`), apply migrations, and reset data between tests. `EnsureCreated()` is not used, matching production migration behavior.
+
+Phase 1 has two `WebApplicationFactory` smoke tests. They override `Database:CheckOnStartup=false` and clear the connection string, so they never need a live database. Future integration tests that touch PostgreSQL will use the dedicated test database.
 
 ## 12. Coding Conventions
 

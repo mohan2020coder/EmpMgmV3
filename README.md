@@ -2,7 +2,7 @@
 
 A production-oriented Employee Management System built with **ASP.NET Core MVC (.NET 10)**, **C#**, **PostgreSQL**, and **Entity Framework Core**. This repository is also a structured learning project: every phase is explained, implemented, verified, and approved before the next phase begins.
 
-> **Current status: Phase 0 (planning and architecture) is complete. No application code exists yet. Phase 1 starts only after approval.**
+> **Current status: Phase 1 (environment and solution setup) is complete. The solution builds and runs. There is no database schema yet; Phase 2 starts only after approval.**
 
 ## Technology Stack
 
@@ -15,7 +15,7 @@ A production-oriented Employee Management System built with **ASP.NET Core MVC (
 | Authentication | ASP.NET Core Identity |
 | UI | Razor Views, Bootstrap 5, HTML5, CSS3, JavaScript, jQuery, AJAX |
 | Logging | `Microsoft.Extensions.Logging` (structured); Serilog considered for production |
-| Testing | xUnit, Moq/NSubstitute, `WebApplicationFactory` |
+| Testing | xUnit, `WebApplicationFactory`; Moq/NSubstitute added in Phase 15 |
 | Exports | CSV, Excel (ClosedXML), PDF (QuestPDF, pending license confirmation) |
 
 ## Architecture at a Glance
@@ -50,20 +50,50 @@ Dependency rule: `Web -> Application -> Core` and `Web -> Infrastructure -> Appl
 ## Prerequisites (verified on this machine)
 
 - .NET SDK **10.0.404** (runtime **10.0.15**)
-- PostgreSQL **14** (service `postgresql-x64-14`, running); PostgreSQL 15 also installed
-- `dotnet-ef` global tool (installed in Phase 1)
+- PostgreSQL **14.7** (service `postgresql-x64-14`, running); PostgreSQL 15 also installed
+- `dotnet-ef` global tool **10.0.15**
 - `psql` is not on `PATH`; use `C:\Program Files\PostgreSQL\14\bin\psql.exe`
 
 Full instructions: [docs/RUNNING_THE_APPLICATION.md](docs/RUNNING_THE_APPLICATION.md).
 
-## Quick Start (available after Phase 1)
+## Quick Start
 
 ```powershell
-dotnet restore
-dotnet build
-dotnet ef database update --project EmployeeManagement.Infrastructure --startup-project EmployeeManagement.Web
+dotnet build EmployeeManagementSystem.sln
+dotnet test EmployeeManagementSystem.sln
 dotnet run --project EmployeeManagement.Web
 ```
+
+Open the HTTPS URL printed by the app (the `https` profile uses `https://localhost:7159`). Phase 1 provides:
+
+- `/` — temporary setup status page (environment, .NET version, PostgreSQL status)
+- `/health` — JSON health endpoint
+
+Database migrations become available after Phase 2:
+
+```powershell
+dotnet ef database update --project EmployeeManagement.Infrastructure --startup-project EmployeeManagement.Web
+```
+
+## Solution and Package Management
+
+- Solution: `EmployeeManagementSystem.sln` (classic `.sln`)
+- Shared compiler settings: `Directory.Build.props`
+- Central Package Management: `Directory.Packages.props`
+- SDK pinning/roll-forward: `global.json`
+
+## Current Implementation (Phase 1)
+
+| Area | Status |
+|---|---|
+| Solution and five projects | Created |
+| Project references | Configured in the planned direction |
+| Central Package Management | Configured |
+| EF Core `AppDbContext` + Npgsql + snake_case naming | Registered |
+| PostgreSQL connection string | Mechanism configured; secret pending Phase 2 credentials |
+| Phase 1 status page and `/health` | Working |
+| Integration smoke tests | 2 passing |
+| Database schema/migrations | Not started (Phase 2) |
 
 ## Repository Conventions
 
@@ -79,8 +109,9 @@ dotnet run --project EmployeeManagement.Web
 | Phase | Status |
 |---|---|
 | 0 — Planning and architecture | Complete |
-| 1 — Environment and solution setup | Not started |
-| 2–16 | Not started |
+| 1 — Environment and solution setup | Complete |
+| 2 — Core domain and database foundation | Not started |
+| 3–16 | Not started |
 
 See [docs/PHASE_TRACKER.md](docs/PHASE_TRACKER.md).
 

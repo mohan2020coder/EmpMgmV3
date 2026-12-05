@@ -1,6 +1,6 @@
 # Running the Application
 
-> **Phase 0 status:** there is no application to run yet. This document contains the verified prerequisites and the exact commands that will be used from Phase 1 onward. Commands are updated as each phase adds capabilities.
+> **Phase 1 status:** the solution builds and runs. The temporary setup page is at `/` and a machine-readable health endpoint is at `/health`. No database schema exists yet; that starts in Phase 2. Authenticated PostgreSQL connectivity requires the Phase 2 role/database and a connection-string user secret.
 
 ## 1. Verified Environment (2026-12-05)
 
@@ -8,11 +8,13 @@
 |---|---|
 | OS | Windows 11 |
 | Shell | Windows PowerShell 5.1 |
-| .NET SDK | 10.0.404 |
+| .NET SDK | 10.0.404 (resolved through `global.json`) |
 | ASP.NET Core runtime | 10.0.15 |
-| PostgreSQL | 14 installed and service `postgresql-x64-14` running; PostgreSQL 15 also installed |
+| PostgreSQL | 14.7 installed and service `postgresql-x64-14` running; PostgreSQL 15 also installed |
 | `psql` location | `C:\Program Files\PostgreSQL\14\bin\psql.exe` (not on PATH) |
-| `dotnet-ef` | Not installed yet |
+| `dotnet-ef` | 10.0.15 (installed in Phase 1) |
+| Solution | `EmployeeManagementSystem.sln` (classic `.sln`, not `.slnx`) |
+| Package versions | Pinned in `Directory.Packages.props` (Central Package Management) |
 
 ## 2. One-Time Prerequisites
 
@@ -51,23 +53,24 @@ Get-Service -Name "postgresql*"
 Start-Service -Name "postgresql-x64-14"
 ```
 
-### 2.3 Install the EF Core CLI tool (Phase 1)
+### 2.3 EF Core CLI tool (completed in Phase 1)
+
+The global tool is **10.0.15**, matching EF Core 10:
 
 ```powershell
-dotnet tool install --global dotnet-ef
-# If already installed:
-dotnet tool update --global dotnet-ef
-
 dotnet ef --version
+# Entity Framework Core .NET Command-line Tools
+# 10.0.15
 ```
 
-The tool must be a 10.x version compatible with EF Core 10. If the latest is not 10.x, pin an available 10.x version, for example:
+If the machine has a newer major version (for example 11.x), `dotnet tool update` will not downgrade it. Uninstall and install the matching 10.x version:
 
 ```powershell
-dotnet tool install --global dotnet-ef --version 10.0.0
+dotnet tool uninstall --global dotnet-ef
+dotnet tool install --global dotnet-ef --version 10.0.15
 ```
 
-> Exact package/tool versions will be verified and recorded in Phase 1. Central Package Management (`Directory.Packages.props`) will pin NuGet package versions.
+> Keep the global EF tool on the same major version as the EF Core packages. NuGet package versions are pinned centrally in `Directory.Packages.props`.
 
 ### 2.4 Create the application database and role (Phase 2)
 
@@ -105,12 +108,14 @@ Verify:
 
 > The password is never written to source control. It goes into user secrets in development and environment variables in production.
 
-## 3. Solution Setup (Phase 1 — planned, not executed yet)
+## 3. Solution Setup (executed in Phase 1)
 
 Run from the repository root: `C:\Users\KERC\Documents\CSharpLearning\EmpMgmV3`.
 
+.NET 10 defaults `dotnet new sln` to the XML `.slnx` format. This project uses the classic `.sln` format for broad tooling support, so the command includes `-f sln`.
+
 ```powershell
-dotnet new sln -n EmployeeManagementSystem
+dotnet new sln -n EmployeeManagementSystem -f sln
 
 dotnet new classlib -n EmployeeManagement.Core -f net10.0
 dotnet new classlib -n EmployeeManagement.Application -f net10.0
@@ -137,31 +142,43 @@ dotnet add EmployeeManagement.Tests/EmployeeManagement.Tests.csproj reference Em
 dotnet add EmployeeManagement.Tests/EmployeeManagement.Tests.csproj reference EmployeeManagement.Web/EmployeeManagement.Web.csproj
 ```
 
-### 3.1 Planned NuGet packages
+Additional Phase 1 setup commands:
 
-Exact versions are pinned in `Directory.Packages.props` during Phase 1 after verifying compatibility.
+```powershell
+dotnet new gitignore
+dotnet new editorconfig
+dotnet user-secrets init --project EmployeeManagement.Web
+```
 
-| Project | Packages |
+### 3.1 Installed NuGet packages
+
+Versions are pinned centrally in `Directory.Packages.props` and verified with `dotnet list EmployeeManagementSystem.sln package`.
+
+| Project | Packages (resolved versions) |
 |---|---|
-| Infrastructure | `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.AspNetCore.Identity.EntityFrameworkCore`, `EFCore.NamingConventions`, `Microsoft.Extensions.Http` (if needed) |
-| Application | `Microsoft.Extensions.Logging.Abstractions` |
-| Web | (ASP.NET Core shared framework; configuration via built-in packages) |
-| Tests | `Microsoft.AspNetCore.Mvc.Testing`, `Moq` or `NSubstitute`, `xUnit` packages from the template |
+| Infrastructure | `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4; `EFCore.NamingConventions` 10.0.1; `Microsoft.Extensions.Configuration.Abstractions` 10.0.15; `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.15 |
+| Application | `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.15 |
+| Web | `Microsoft.EntityFrameworkCore.Design` 10.0.15 (`PrivateAssets=all`; required by `dotnet ef` in the startup project) |
+| Tests | `Microsoft.AspNetCore.Mvc.Testing` 10.0.15; `Microsoft.NET.Test.Sdk` 17.14.1; `xunit` 2.9.3; `xunit.runner.visualstudio` 3.1.4; `coverlet.collector` 6.0.4 |
 
-Add later, when their phase starts:
+Add later, when the phase starts:
 
 | Phase | Package |
 |---|---|
+| 3 | `Microsoft.Extensions.Logging.Abstractions` (Application services) |
+| 5 | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` (Infrastructure) |
 | 13 | `ClosedXML` (Excel); `QuestPDF` (PDF, pending license decision) |
-| 15 | `Testcontainers.PostgreSql` (optional, requires Docker) |
+| 15 | `Moq` or `NSubstitute`; `Testcontainers.PostgreSql` (optional, requires Docker) |
 
 ## 4. Configuration and Secrets
 
-### 4.1 Initialize user secrets (Phase 1/2)
+### 4.1 User secrets (initialized in Phase 1)
 
 ```powershell
 dotnet user-secrets init --project EmployeeManagement.Web
 ```
+
+This adds a `UserSecretsId` to `EmployeeManagement.Web.csproj` and stores secrets outside the repository. The connection string is **not** set yet because the Phase 2 database role and password do not exist.
 
 ### 4.2 Set the connection string (Phase 2)
 
@@ -197,9 +214,17 @@ dotnet restore EmployeeManagementSystem.sln
 dotnet build EmployeeManagementSystem.sln -c Debug
 ```
 
-Expected: `Build succeeded` with `0 Error(s)`.
+Verified in Phase 1: `Build succeeded` with **0 warnings** and **0 errors**.
+
+```powershell
+dotnet test EmployeeManagementSystem.sln
+```
+
+Verified in Phase 1: **2 passed**, 0 failed.
 
 ## 6. Database Migrations
+
+> **Phase 1 status:** no migration has been created or applied. The role, database, first migration, and authenticated connectivity check are Phase 2 work.
 
 All commands are run from the repository root. The **startup project is Web** because it builds the host/DI container; migrations live in **Infrastructure**.
 
@@ -244,7 +269,21 @@ From the repository root:
 dotnet run --project EmployeeManagement.Web
 ```
 
-The console prints the listening URLs (for example `https://localhost:7xxx` and `http://localhost:5xxx`). Open the HTTPS URL.
+The `https` launch profile uses:
+
+- `https://localhost:7159`
+- `http://localhost:5154`
+
+Open the HTTPS URL. The temporary Phase 1 status page is at `/`, and the machine-readable health endpoint is at `/health`.
+
+Expected Phase 1 results:
+
+| URL | Expected |
+|---|---|
+| `/` | 200; shows the environment, .NET version, server time, and PostgreSQL status |
+| `/health` | 200 JSON: `{"status":"ok","database":"not-configured","message":"ConnectionStrings:DefaultConnection is not configured."}` |
+
+Until the Phase 2 secret is set, startup logs a warning: `PostgreSQL connection string is not configured...`. The application still starts by design.
 
 Useful variants:
 
@@ -276,7 +315,9 @@ Restart the browser after trusting the certificate.
 dotnet test EmployeeManagementSystem.sln
 ```
 
-Integration tests will use a separate database, `employee_management_test_db`, with migrations applied and data reset between tests. Tests never run against the development database.
+Phase 1 has two integration smoke tests (`EmployeeManagement.Tests/Integration/ApplicationSmokeTests.cs`) that start the app with `WebApplicationFactory`, disable the startup database check, assert that `/` renders, and assert that `/health` reports `not-configured`.
+
+From Phase 2 onward, database integration tests will use a separate database, `employee_management_test_db`, with migrations applied and data reset between tests. Tests never run against the development database.
 
 ## 9. Login (available from Phase 5)
 
@@ -290,8 +331,8 @@ Integration tests will use a separate database, `employee_management_test_db`, w
 | After phase | What you can run |
 |---|---|
 | 0 | Nothing (documentation only) |
-| 1 | The default MVC home page |
-| 2 | Database migrations; still the default MVC page |
+| 1 | Temporary setup status page at `/`, health endpoint at `/health`, solution builds, 2 smoke tests pass |
+| 2 | Database role/database, first migration, authenticated connectivity; still no business modules |
 | 3–4 | Layered architecture and admin layout; no business modules yet |
 | 5 | Login, logout, user/role/permission management |
 | 6–8 | Departments, designations, employees, documents |

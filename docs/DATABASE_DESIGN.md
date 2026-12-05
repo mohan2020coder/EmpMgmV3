@@ -1,5 +1,7 @@
 # Database Design
 
+> **Phase 1 status:** no database role, database, table, or migration exists yet. This document is the approved target design. Phase 2 creates the `emp_app` role and `employee_management_db`, then adds the first `InitialDomain` migration.
+
 ## 1. Database Strategy
 
 | Item | Decision |
